@@ -1,0 +1,3325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Piksel Studio HR — People & Payroll OS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            surface: '#FAFAFA',
+            sidebar: '#F4F4F5',
+            border: '#E4E4E7',
+            ink: '#18181B',
+            muted: '#71717A',
+            accent: '#4F46E5',
+            accentHover: '#4338CA',
+          },
+          boxShadow: {
+            'mac': '0 25px 60px -15px rgba(0, 0, 0, 0.14), 0 0 1px 1px rgba(0, 0, 0, 0.06)',
+            'card': '0 1px 2px 0 rgba(0, 0, 0, 0.03), 0 1px 3px 0 rgba(0, 0, 0, 0.02)',
+            'popover': '0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 4px 10px -2px rgba(0, 0, 0, 0.04)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+    body { font-family: 'Inter', sans-serif; background-color: #E5E7EB; color: #18181B; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #D4D4D8; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #A1A1AA; }
+    .view-enter { animation: viewFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes viewFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .drawer-backdrop { transition: opacity 0.25s ease; }
+    .drawer-panel { transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+    @media print {
+      body * { visibility: hidden; }
+      #payslip-printable, #payslip-printable * { visibility: visible; }
+      #payslip-printable { position: fixed; left: 0; top: 0; width: 100%; background: white; padding: 32px; }
+    }
+  </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex items-center justify-center p-0 sm:p-3 lg:p-5 select-none bg-gradient-to-br from-zinc-200 via-slate-200 to-zinc-300">
+
+  <!-- macOS Desktop Window Frame -->
+  <div id="mac-window" class="w-full h-full max-w-[1600px] bg-white sm:rounded-2xl shadow-mac flex overflow-hidden border border-zinc-300/80 relative">
+    
+    <!-- macOS Login & Role Access Gate Overlay -->
+    <div id="auth-gate" class="absolute inset-0 z-50 bg-zinc-100/95 backdrop-blur-xl flex flex-col justify-between p-6 overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-[#FF5F56] border border-[#E0443E]"></span>
+          <span class="w-3 h-3 rounded-full bg-[#FFBD2E] border border-[#DEA123]"></span>
+          <span class="w-3 h-3 rounded-full bg-[#27C93F] border border-[#1AAB29]"></span>
+        </div>
+        <span class="text-[11px] font-medium text-zinc-400">Piksel Studio • Secure Access</span>
+      </div>
+
+      <div class="max-w-md w-full mx-auto my-auto bg-white p-7 rounded-2xl border border-zinc-200/90 shadow-popover space-y-5">
+        <div class="text-center space-y-1.5">
+          <div class="w-11 h-11 rounded-2xl bg-zinc-900 text-white flex items-center justify-center mx-auto shadow-xs">
+            <i data-lucide="layers" class="w-5 h-5 text-indigo-400"></i>
+          </div>
+          <h2 class="text-base font-bold text-zinc-900 tracking-tight">Sign in to Piksel Studio HR</h2>
+          <p class="text-xs text-zinc-500">Choose Admin HR Console or Employee Self-Service Portal</p>
+        </div>
+
+        <!-- Role Toggle -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-zinc-100 border border-zinc-200/70 text-xs font-medium">
+          <button type="button" id="login-tab-admin" onclick="switchLoginRole('admin')" class="py-2 rounded-lg bg-white text-zinc-900 shadow-xs transition cursor-pointer">
+            Admin / Founder
+          </button>
+          <button type="button" id="login-tab-emp" onclick="switchLoginRole('employee')" class="py-2 rounded-lg text-zinc-600 hover:text-zinc-900 transition cursor-pointer">
+            Employee Portal
+          </button>
+        </div>
+
+        <!-- Admin Login Form -->
+        <form id="admin-login-form" onsubmit="loginAsAdmin(event)" class="space-y-3 text-xs">
+          <div>
+            <label class="block font-medium text-zinc-700 mb-1">Admin Email</label>
+            <input type="email" value="admin@pikselstudio.in" readonly class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-600" />
+          </div>
+          <div>
+            <label class="block font-medium text-zinc-700 mb-1">Admin Passcode or Master Password</label>
+            <input id="admin-passcode-input" type="password" placeholder="Enter admin passcode or master password" required class="w-full px-3 py-2 rounded-xl border border-zinc-200 focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold shadow-xs transition cursor-pointer">
+            Enter Admin Console →
+          </button>
+        </form>
+
+        <!-- Employee Login Form -->
+        <form id="emp-login-form" onsubmit="loginAsEmployee(event)" class="hidden space-y-3 text-xs">
+          <div>
+            <label class="block font-medium text-zinc-700 mb-1">Select Employee Account</label>
+            <select id="login-emp-select" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white focus:border-indigo-500 focus:outline-none">
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-zinc-700 mb-1">Employee Password / PIN</label>
+            <input id="emp-pin-input" type="password" placeholder="Enter your PIN or password" required class="w-full px-3 py-2 rounded-xl border border-zinc-200 focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs transition cursor-pointer">
+            Open My Employee Portal →
+          </button>
+        </form>
+      </div>
+
+      <div class="text-center text-[11px] text-zinc-400">
+        <span id="cloud-sync-footer">Connecting to Piksel Studio Cloud Sync...</span>
+      </div>
+    </div>
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="mobile-sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-zinc-900/30 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+    <!-- LEFT SIDEBAR -->
+    <aside id="app-sidebar" class="w-64 bg-zinc-50/95 backdrop-blur-xl border-r border-zinc-200/80 flex flex-col justify-between shrink-0 z-40 fixed lg:static inset-y-0 left-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      <div>
+        <div class="h-14 px-4 flex items-center justify-between border-b border-zinc-200/60">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-[#FF5F56] border border-[#E0443E] inline-block"></span>
+            <span class="w-3 h-3 rounded-full bg-[#FFBD2E] border border-[#DEA123] inline-block"></span>
+            <span class="w-3 h-3 rounded-full bg-[#27C93F] border border-[#1AAB29] inline-block"></span>
+          </div>
+          <span id="cloud-status-pill" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Live Sync
+          </span>
+        </div>
+
+        <div class="p-3">
+          <div class="flex items-center gap-2.5 p-2 rounded-xl bg-white border border-zinc-200/80 shadow-xs">
+            <div class="w-8 h-8 rounded-lg bg-zinc-900 text-white flex items-center justify-center font-semibold text-sm shrink-0">
+              <i data-lucide="layers" class="w-4 h-4 text-indigo-400"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div id="sidebar-company-name" class="text-xs font-semibold text-zinc-900 truncate">Piksel Studio</div>
+              <div class="text-[11px] text-zinc-500 truncate">Kolkata • HQ</div>
+            </div>
+            <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-zinc-400"></i>
+          </div>
+        </div>
+
+        <nav class="px-3 space-y-0.5 mt-1" id="sidebar-nav">
+          <div class="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Workspace</div>
+        </nav>
+      </div>
+
+      <div class="p-3 border-t border-zinc-200/70 space-y-2">
+        <div id="sidebar-payroll-card" class="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-100/80 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-semibold text-indigo-950">Dec 2026 Payroll</div>
+            <div id="sidebar-payroll-status" class="text-[10px] text-indigo-600 font-medium">Ready for review</div>
+          </div>
+          <button onclick="navigateTo('payroll')" class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition cursor-pointer">Run</button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-white border border-zinc-200/70">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img id="sidebar-user-avatar" src="https://placehold.co/80x80/18181b/ffffff?text=PS" alt="User" class="w-7 h-7 rounded-full object-cover border border-zinc-300 shrink-0" />
+            <div class="min-w-0">
+              <div id="sidebar-user-name" class="text-xs font-medium text-zinc-900 truncate">Piksel Admin</div>
+              <div id="sidebar-user-role" class="text-[10px] text-zinc-500 truncate">Admin • People Ops</div>
+            </div>
+          </div>
+          <button onclick="openAuthGate()" title="Switch Account / Lock" class="p-1.5 rounded-lg hover:bg-zinc-100 text-zinc-500 hover:text-zinc-900 cursor-pointer">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT WORKSPACE -->
+    <div class="flex-1 flex flex-col min-w-0 bg-surface overflow-hidden">
+      <header class="h-14 bg-white/80 backdrop-blur-md border-b border-zinc-200/80 px-4 lg:px-7 flex items-center justify-between gap-4 shrink-0 z-20">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-1.5 rounded-lg text-zinc-600 hover:bg-zinc-100">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div>
+            <h1 id="topbar-title" class="text-sm font-semibold text-zinc-900 tracking-tight">Overview</h1>
+            <p id="topbar-subtitle" class="text-[11px] text-zinc-500 hidden sm:block">Wednesday, 2 December 2026 • Q3 FY26-27</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <div id="global-search-wrapper" class="relative hidden md:block w-64">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="global-search-input" type="text" placeholder="Search employees, roles, IDs..." oninput="handleGlobalSearch(this.value)"
+              class="w-full pl-8 pr-10 py-1.5 text-xs bg-zinc-100/80 border border-zinc-200/80 rounded-lg focus:outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition" />
+            <kbd class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-medium text-zinc-400 bg-white px-1.5 py-0.2 rounded border border-zinc-200">⌘K</kbd>
+          </div>
+
+          <button onclick="openAuthGate()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-700 text-xs font-medium transition cursor-pointer">
+            <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-indigo-600"></i>
+            <span id="switch-role-label">Switch Portal</span>
+          </button>
+
+          <div id="admin-quick-action-wrapper" class="relative">
+            <button onclick="toggleQuickMenu()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium shadow-xs transition cursor-pointer">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Quick Action</span>
+            </button>
+            <div id="quick-action-menu" class="hidden absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-popover border border-zinc-200/90 py-1.5 z-50 text-xs">
+              <button onclick="openEmployeeModal(); toggleQuickMenu(false)" class="w-full px-3.5 py-2 text-left hover:bg-zinc-50 flex items-center gap-2.5 text-zinc-700 font-medium">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5 text-indigo-600"></i> Add New Employee
+              </button>
+              <button onclick="openLeaveModal(); toggleQuickMenu(false)" class="w-full px-3.5 py-2 text-left hover:bg-zinc-50 flex items-center gap-2.5 text-zinc-700 font-medium">
+                <i data-lucide="calendar-plus" class="w-3.5 h-3.5 text-emerald-600"></i> Apply for Leave
+              </button>
+              <button onclick="navigateTo('attendance'); toggleQuickMenu(false)" class="w-full px-3.5 py-2 text-left hover:bg-zinc-50 flex items-center gap-2.5 text-zinc-700 font-medium">
+                <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-600"></i> Log Daily Attendance
+              </button>
+              <div class="my-1 border-t border-zinc-100"></div>
+              <button onclick="navigateTo('reports'); toggleQuickMenu(false)" class="w-full px-3.5 py-2 text-left hover:bg-zinc-50 flex items-center gap-2.5 text-zinc-700 font-medium">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-zinc-500"></i> Export Monthly CSV
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main id="main-viewport" class="flex-1 overflow-y-auto p-4 lg:p-7 select-text"></main>
+    </div>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <div id="modal-root" class="fixed inset-0 z-50 hidden">
+    <div onclick="closeModal()" class="absolute inset-0 bg-zinc-900/35 backdrop-blur-xs drawer-backdrop"></div>
+    <div id="modal-content" class="absolute right-0 top-0 bottom-0 w-full max-w-xl bg-white shadow-2xl border-l border-zinc-200 flex flex-col overflow-hidden drawer-panel"></div>
+  </div>
+
+  <div id="dialog-root" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeDialog()" class="absolute inset-0 bg-zinc-900/40 backdrop-blur-xs"></div>
+    <div id="dialog-content" class="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-zinc-200 overflow-hidden z-10 max-h-[90vh] flex flex-col"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'piksel-studio-hrms';
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+    const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+    let cloudDb = null;
+    let cloudUser = null;
+    let sharedDocRef = null;
+    let isApplyingRemoteUpdate = false;
+
+    window.pushCloudState = async function(sharedPayload) {
+      if (!cloudDb || !cloudUser || !sharedDocRef || isApplyingRemoteUpdate) return;
+      try {
+        await setDoc(sharedDocRef, {
+          payload: JSON.stringify(sharedPayload),
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (err) {
+        console.warn('Cloud sync write skipped:', err);
+      }
+    };
+
+    async function initCloudSync() {
+      const footerEl = document.getElementById('cloud-sync-footer');
+      const pillEl = document.getElementById('cloud-status-pill');
+
+      if (!firebaseConfig) {
+        if (footerEl) footerEl.textContent = 'Running in standalone local mode.';
+        return;
+      }
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        cloudDb = getFirestore(app);
+
+        if (initialAuthToken) {
+          const cred = await signInWithCustomToken(auth, initialAuthToken);
+          cloudUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          cloudUser = cred.user;
+        }
+
+        if (!cloudUser) return;
+        sharedDocRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'piksel_hrms_workspace', 'main');
+        if (footerEl) footerEl.textContent = 'Cloud Sync Active • Live updates across all employee & admin devices';
+
+        onSnapshot(sharedDocRef, (snap) => {
+          if (!snap.exists()) {
+            if (typeof window.getSharedSyncPayload === 'function') {
+              window.pushCloudState(window.getSharedSyncPayload());
+            }
+            return;
+          }
+          const data = snap.data();
+          if (data && data.payload && typeof window.receiveCloudPayload === 'function') {
+            isApplyingRemoteUpdate = true;
+            try {
+              window.receiveCloudPayload(JSON.parse(data.payload));
+            } finally {
+              isApplyingRemoteUpdate = false;
+            }
+          }
+        }, () => {
+          if (pillEl) pillEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Offline`;
+        });
+      } catch (err) {
+        if (footerEl) footerEl.textContent = 'Running in offline mode.';
+      }
+    }
+
+    initCloudSync();
+  </script>
+
+  <script>
+    // =========================================================================
+    // 1. CENTRALIZED STATE, AUTH & MULTI-DEVICE CLOUD PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'piksel_hrms_storage_v1';
+    const SESSION_KEY = 'piksel_hrms_session_v1';
+
+    const defaultState = {
+      auth: {
+        isAuthenticated: false,
+        role: 'admin',
+        currentUserId: 'ADMIN',
+        adminPasscode: 'admin123',
+        masterPassword: 'master@piksel2026'
+      },
+      activeTab: 'dashboard',
+      searchQuery: '',
+      company: {
+        name: 'Piksel Studio',
+        tagline: 'Creative & Digital Product Studio',
+        address: 'Natural City, Block K, Unit 3, Kolkata - 700055',
+        gstin: '19AABCP8921M1Z4',
+        workStart: '09:30',
+        workEnd: '18:30',
+        graceMinutes: 15,
+        workingDaysPerMonth: 26,
+        weeklyOffs: ['Sunday'],
+        leavePolicy: { CL: 10, PL: 14, SL: 14 }
+      },
+      employees: [],
+      companyLaunchDate: '2026-12-02',
+      attendanceSelectedDate: '2026-12-02',
+      attendanceSubTab: 'daily',
+      attendanceCalendarEmpId: '',
+      attendanceCalendarYear: 2026,
+      attendanceCalendarMonth: 11,
+      attendanceRecords: [],
+      attendanceCorrections: [],
+      attendanceToday: [],
+      attendanceHistory: [],
+      leaves: [],
+      leaveCorrections: [],
+      resignations: [],
+      payrollStatus: {},
+      payrollMonth: '2026-12',
+      holidays: [],
+      calendarYear: 2026,
+      calendarMonth: 11
+    };
+
+    function getMandatoryNationalHolidays(year) {
+      return [
+        { id: `NAT-REP-${year}`, date: `${year}-01-26`, name: 'Republic Day', type: 'National Holiday', mandatory: true },
+        { id: `NAT-IND-${year}`, date: `${year}-08-15`, name: 'Independence Day', type: 'National Holiday', mandatory: true },
+        { id: `NAT-GAN-${year}`, date: `${year}-10-02`, name: 'Gandhi Jayanti', type: 'National Holiday', mandatory: true }
+      ];
+    }
+
+    function getAllHolidaysForYear(year) {
+      const mandatory = getMandatoryNationalHolidays(year);
+      const custom = (state.holidays || []).filter(h => !h.mandatory && h.date && h.date.startsWith(String(year)));
+      return [...mandatory, ...custom].sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function loadInitialState() {
+      const base = JSON.parse(JSON.stringify(defaultState));
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          Object.assign(base, parsed);
+          base.company = { ...defaultState.company, ...(parsed.company || {}) };
+          base.auth = { ...defaultState.auth, ...(parsed.auth || {}) };
+        }
+      } catch (e) {
+        console.warn('State restore fallback:', e);
+      }
+      // Always require explicit login whenever the application is opened
+      base.auth.isAuthenticated = false;
+      base.auth.role = 'admin';
+      base.auth.currentUserId = 'ADMIN';
+      return base;
+    }
+
+    let state = loadInitialState();
+
+    window.getSharedSyncPayload = function() {
+      return {
+        company: state.company,
+        employees: state.employees,
+        attendanceSelectedDate: state.attendanceSelectedDate,
+        attendanceRecords: state.attendanceRecords,
+        attendanceCorrections: state.attendanceCorrections,
+        attendanceToday: state.attendanceToday,
+        attendanceHistory: state.attendanceHistory,
+        leaves: state.leaves,
+        leaveCorrections: state.leaveCorrections,
+        resignations: state.resignations,
+        payrollStatus: state.payrollStatus,
+        payrollMonth: state.payrollMonth,
+        holidays: state.holidays,
+        adminPasscode: state.auth.adminPasscode,
+        masterPassword: state.auth.masterPassword
+      };
+    };
+
+    window.receiveCloudPayload = function(remote) {
+      if (!remote) return;
+      if (remote.company) state.company = remote.company;
+      if (Array.isArray(remote.employees)) state.employees = remote.employees;
+      if (remote.attendanceSelectedDate) state.attendanceSelectedDate = remote.attendanceSelectedDate;
+      if (Array.isArray(remote.attendanceRecords)) state.attendanceRecords = remote.attendanceRecords;
+      if (Array.isArray(remote.attendanceCorrections)) state.attendanceCorrections = remote.attendanceCorrections;
+      if (Array.isArray(remote.attendanceToday)) state.attendanceToday = remote.attendanceToday;
+      if (Array.isArray(remote.attendanceHistory)) state.attendanceHistory = remote.attendanceHistory;
+      if (Array.isArray(remote.leaves)) state.leaves = remote.leaves;
+      if (Array.isArray(remote.leaveCorrections)) state.leaveCorrections = remote.leaveCorrections;
+      if (Array.isArray(remote.resignations)) state.resignations = remote.resignations;
+      if (remote.payrollStatus) state.payrollStatus = remote.payrollStatus;
+      if (remote.payrollMonth) state.payrollMonth = remote.payrollMonth;
+      if (Array.isArray(remote.holidays)) state.holidays = remote.holidays;
+      if (remote.adminPasscode) state.auth.adminPasscode = remote.adminPasscode;
+      if (remote.masterPassword) state.auth.masterPassword = remote.masterPassword;
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      populateEmployeeLoginDropdown();
+      if (state.auth.isAuthenticated) {
+        syncUserChrome();
+        renderSidebar();
+        renderMainView();
+      }
+    };
+
+    function saveState() {
+      try {
+        const persisted = {
+          ...state,
+          auth: {
+            ...state.auth,
+            isAuthenticated: false
+          }
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
+      } catch (e) {}
+      if (typeof window.pushCloudState === 'function') {
+        window.pushCloudState(window.getSharedSyncPayload());
+      }
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem(STORAGE_KEY);
+      sessionStorage.removeItem(SESSION_KEY);
+      state = JSON.parse(JSON.stringify(defaultState));
+      saveState();
+      populateEmployeeLoginDropdown();
+      openAuthGate();
+      showToast('Workspace reset to clean Piksel Studio setup', 'warning');
+    }
+
+    // =========================================================================
+    // 2. AUTHENTICATION & DUAL-ROLE ACCESS CONTROL
+    // =========================================================================
+    function populateEmployeeLoginDropdown() {
+      const sel = document.getElementById('login-emp-select');
+      if (!sel) return;
+      if (state.employees.length === 0) {
+        sel.innerHTML = `<option value="">No employees added yet — Admin must add team first</option>`;
+        return;
+      }
+      sel.innerHTML = state.employees.map(e =>
+        `<option value="${e.id}">${e.name} (${e.id}) — ${e.role}</option>`
+      ).join('');
+    }
+
+    function switchLoginRole(role) {
+      const adminTab = document.getElementById('login-tab-admin');
+      const empTab = document.getElementById('login-tab-emp');
+      const adminForm = document.getElementById('admin-login-form');
+      const empForm = document.getElementById('emp-login-form');
+
+      if (role === 'admin') {
+        adminTab.className = 'py-2 rounded-lg bg-white text-zinc-900 shadow-xs transition cursor-pointer';
+        empTab.className = 'py-2 rounded-lg text-zinc-600 hover:text-zinc-900 transition cursor-pointer';
+        adminForm.classList.remove('hidden');
+        empForm.classList.add('hidden');
+      } else {
+        empTab.className = 'py-2 rounded-lg bg-white text-zinc-900 shadow-xs transition cursor-pointer';
+        adminTab.className = 'py-2 rounded-lg text-zinc-600 hover:text-zinc-900 transition cursor-pointer';
+        empForm.classList.remove('hidden');
+        adminForm.classList.add('hidden');
+        populateEmployeeLoginDropdown();
+      }
+    }
+
+    function loginAsAdmin(e) {
+      e.preventDefault();
+      const input = document.getElementById('admin-passcode-input').value.trim();
+      const masterPwd = state.auth.masterPassword || 'master@piksel2026';
+      const isMasterLogin = input === masterPwd;
+      if (input !== state.auth.adminPasscode && !isMasterLogin) {
+        showToast('Invalid Admin Passcode or Master Password', 'error');
+        return;
+      }
+      state.auth.isAuthenticated = true;
+      state.auth.role = 'admin';
+      state.auth.currentUserId = 'ADMIN';
+      state.activeTab = 'dashboard';
+      document.getElementById('admin-passcode-input').value = '';
+      document.getElementById('auth-gate').classList.add('hidden');
+      saveState();
+      syncUserChrome();
+      renderSidebar();
+      renderMainView();
+      showToast(isMasterLogin ? 'Signed in using Employer Master Recovery Password' : 'Signed in to Piksel Studio Admin Console');
+    }
+
+    function loginAsEmployee(e) {
+      e.preventDefault();
+      const empId = document.getElementById('login-emp-select').value;
+      const pin = document.getElementById('emp-pin-input').value.trim();
+      const emp = getEmployee(empId);
+      if (!emp) {
+        showToast('Please select a valid employee account', 'error');
+        return;
+      }
+      if (pin !== String(emp.pin || '1234')) {
+        showToast('Incorrect Employee PIN / Password', 'error');
+        return;
+      }
+      state.auth.isAuthenticated = true;
+      state.auth.role = 'employee';
+      state.auth.currentUserId = emp.id;
+      state.activeTab = 'emp_home';
+      document.getElementById('emp-pin-input').value = '';
+      document.getElementById('auth-gate').classList.add('hidden');
+      saveState();
+      syncUserChrome();
+      renderSidebar();
+      renderMainView();
+      showToast(`Welcome back, ${emp.name}`);
+    }
+
+    function openAuthGate() {
+      state.auth.isAuthenticated = false;
+      saveState();
+      populateEmployeeLoginDropdown();
+      document.getElementById('auth-gate').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function syncUserChrome() {
+      const isAdmin = state.auth.role === 'admin';
+      const userNameEl = document.getElementById('sidebar-user-name');
+      const userRoleEl = document.getElementById('sidebar-user-role');
+      const avatarEl = document.getElementById('sidebar-user-avatar');
+      const payrollCard = document.getElementById('sidebar-payroll-card');
+      const quickWrap = document.getElementById('admin-quick-action-wrapper');
+      const searchWrap = document.getElementById('global-search-wrapper');
+      const companyEl = document.getElementById('sidebar-company-name');
+      if (companyEl) companyEl.textContent = state.company.name;
+
+      if (isAdmin) {
+        userNameEl.textContent = 'Piksel Studio Admin';
+        userRoleEl.textContent = 'Founder • Full Access';
+        avatarEl.src = 'https://placehold.co/80x80/18181b/ffffff?text=PS';
+        payrollCard.classList.remove('hidden');
+        quickWrap.classList.remove('hidden');
+        searchWrap.classList.remove('hidden');
+      } else {
+        const emp = getEmployee(state.auth.currentUserId);
+        userNameEl.textContent = emp ? emp.name : 'Employee';
+        userRoleEl.textContent = emp ? `${emp.id} • ${emp.role}` : 'Self-Service';
+        avatarEl.src = emp && emp.avatar ? emp.avatar : 'https://placehold.co/80x80/4f46e5/ffffff?text=EMP';
+        payrollCard.classList.add('hidden');
+        quickWrap.classList.add('hidden');
+        searchWrap.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 3. CORE HELPER & BUSINESS LOGIC FUNCTIONS
+    // =========================================================================
+    function getEmployee(id) {
+      return state.employees.find(e => e.id === id);
+    }
+
+    function formatINR(num) {
+      return '₹' + Math.round(Number(num) || 0).toLocaleString('en-IN');
+    }
+
+    function getDaysInPayrollMonth(ymStr = state.payrollMonth || '2026-12') {
+      const [y, m] = ymStr.split('-').map(Number);
+      if (!y || !m) return 31;
+      return new Date(y, m, 0).getDate();
+    }
+
+    function formatPayrollMonthLabel(ymStr = state.payrollMonth || '2026-12') {
+      const [y, m] = ymStr.split('-').map(Number);
+      const names = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      return `${names[(m || 12) - 1]} ${y || 2026}`;
+    }
+
+    function isEligibleForPrivilegeLeave(emp) {
+      if (!emp || !emp.joinDate) return false;
+      const join = new Date(emp.joinDate + 'T00:00:00');
+      const ref = new Date((state.attendanceSelectedDate || '2026-12-02') + 'T00:00:00');
+      const oneYearLater = new Date(join);
+      oneYearLater.setFullYear(oneYearLater.getFullYear() + 1);
+      return ref >= oneYearLater;
+    }
+
+    function getPrivilegeEligibilityDate(emp) {
+      if (!emp || !emp.joinDate) return '1 year after joining';
+      const join = new Date(emp.joinDate + 'T00:00:00');
+      join.setFullYear(join.getFullYear() + 1);
+      return join.toISOString().split('T')[0];
+    }
+
+    function getAnnualLeaveCycleInfo(emp) {
+      if (!emp || !emp.joinDate) return { cycleStart: '2026-12-02', cycleEnd: '2027-12-01', yearsElapsed: 0 };
+      const join = new Date(emp.joinDate + 'T00:00:00');
+      const ref = new Date((state.attendanceSelectedDate || '2026-12-02') + 'T00:00:00');
+      let yearsElapsed = ref.getFullYear() - join.getFullYear();
+      const annivThisYear = new Date(join);
+      annivThisYear.setFullYear(join.getFullYear() + yearsElapsed);
+      if (ref < annivThisYear) yearsElapsed = Math.max(0, yearsElapsed - 1);
+
+      const cycleStart = new Date(join);
+      cycleStart.setFullYear(join.getFullYear() + yearsElapsed);
+      const cycleEnd = new Date(cycleStart);
+      cycleEnd.setFullYear(cycleStart.getFullYear() + 1);
+      cycleEnd.setDate(cycleEnd.getDate() - 1);
+
+      return {
+        cycleStart: cycleStart.toISOString().split('T')[0],
+        cycleEnd: cycleEnd.toISOString().split('T')[0],
+        yearsElapsed
+      };
+    }
+
+    function getEffectiveLeaveBalances(emp) {
+      const cycle = getAnnualLeaveCycleInfo(emp);
+      const annualCL = Number(state.company.leavePolicy.CL) || 10;
+      const annualSL = Number(state.company.leavePolicy.SL) || 14;
+      const annualPL = Number(state.company.leavePolicy.PL) || 14;
+
+      if (!emp.leaveBalances) {
+        emp.leaveBalances = {
+          CL: annualCL,
+          SL: annualSL,
+          PL: cycle.yearsElapsed >= 1 ? Math.min(28, cycle.yearsElapsed * annualPL) : 0
+        };
+        emp.leaveCycleStart = cycle.cycleStart;
+      }
+
+      // Before completing 1 full year, PL is strictly 0
+      if (cycle.yearsElapsed < 1) {
+        emp.leaveBalances.PL = 0;
+        emp.leaveCycleStart = cycle.cycleStart;
+      } else if (emp.leaveCycleStart !== cycle.cycleStart) {
+        const previousPL = Number(emp.leaveBalances.PL) || 0;
+        emp.leaveCycleStart = cycle.cycleStart;
+        emp.leaveBalances = {
+          CL: annualCL,
+          SL: annualSL,
+          PL: Math.min(28, previousPL + annualPL)
+        };
+      } else if (emp.leaveBalances.PL > 28) {
+        emp.leaveBalances.PL = 28;
+      }
+      return { balances: emp.leaveBalances, cycle };
+    }
+
+    function getAdvanceNoticeDays(startDateStr) {
+      const refStr = state.attendanceSelectedDate || '2026-12-02';
+      const ref = new Date(refStr + 'T00:00:00');
+      const start = new Date(startDateStr + 'T00:00:00');
+      return Math.round((start - ref) / 86400000);
+    }
+
+    function evaluateShiftTiming(checkIn, checkOut) {
+      const startParts = (state.company.workStart || '09:30').split(':').map(Number);
+      const endParts = (state.company.workEnd || '18:30').split(':').map(Number);
+      const grace = Number(state.company.graceMinutes) || 15;
+      const shiftStartMins = startParts[0] * 60 + startParts[1];
+      const shiftEndMins = endParts[0] * 60 + endParts[1];
+
+      let isLate = false;
+      let isEarly = false;
+      let notes = [];
+
+      if (checkIn && checkIn !== '-') {
+        const [h, m] = checkIn.split(':').map(Number);
+        if (!isNaN(h) && (h * 60 + m) > (shiftStartMins + grace)) {
+          isLate = true;
+          notes.push(`Late In (${checkIn})`);
+        }
+      }
+      if (checkOut && checkOut !== '-') {
+        const [h, m] = checkOut.split(':').map(Number);
+        if (!isNaN(h) && (h * 60 + m) < shiftEndMins) {
+          isEarly = true;
+          notes.push(`Early Out (${checkOut})`);
+        }
+      }
+      return { isLate, isEarly, timingNote: notes.join(' • ') };
+    }
+
+    function calculateWorkingHours(checkIn, checkOut, breakMinutes = 0) {
+      if (!checkIn || !checkOut || checkIn === '-' || checkOut === '-') return '—';
+      const [h1, m1] = checkIn.split(':').map(Number);
+      const [h2, m2] = checkOut.split(':').map(Number);
+      if (isNaN(h1) || isNaN(h2)) return '—';
+      const grossMins = (h2 * 60 + m2) - (h1 * 60 + m1);
+      if (grossMins <= 0) return '0h 0m';
+      const netMins = Math.max(0, grossMins - (Number(breakMinutes) || 0));
+      return `${Math.floor(netMins / 60)}h ${netMins % 60}m`;
+    }
+
+    function getNetWorkedMinutes(checkIn, checkOut, breakMinutes = 0) {
+      if (!checkIn || !checkOut || checkIn === '-' || checkOut === '-') return 0;
+      const [h1, m1] = checkIn.split(':').map(Number);
+      const [h2, m2] = checkOut.split(':').map(Number);
+      if (isNaN(h1) || isNaN(h2)) return 0;
+      return Math.max(0, (h2 * 60 + m2) - (h1 * 60 + m1) - (Number(breakMinutes) || 0));
+    }
+
+    function getAttendanceRecordForDate(empId, dateStr) {
+      let rec = (state.attendanceRecords || []).find(r => r.empId === empId && r.date === dateStr);
+      if (!rec && dateStr === '2026-12-02') {
+        const legacy = (state.attendanceToday || []).find(a => a.empId === empId);
+        if (legacy) {
+          rec = {
+            id: `ATT-${empId}-${dateStr}`,
+            empId,
+            date: dateStr,
+            checkIn: legacy.checkIn || '-',
+            checkOut: legacy.checkOut || '-',
+            breakMinutes: legacy.breakMinutes || 0,
+            breakStart: legacy.breakStart || null,
+            status: legacy.status || 'Present',
+            note: legacy.note || ''
+          };
+          state.attendanceRecords.push(rec);
+        }
+      }
+      return rec;
+    }
+
+    function getDayComputedStatus(empId, dateStr) {
+      const d = new Date(dateStr + 'T00:00:00');
+      const year = d.getFullYear();
+      const holiday = getAllHolidaysForYear(year).find(h => h.date === dateStr);
+      if (holiday) return { status: 'Holiday', label: holiday.name, badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+      if (d.getDay() === 0) return { status: 'Weekly Off', label: 'Sunday Off', badge: 'bg-zinc-100 text-zinc-600 border-zinc-200' };
+      const approvedLeave = state.leaves.find(l => l.empId === empId && l.status === 'Approved' && dateStr >= l.startDate && dateStr <= l.endDate);
+      if (approvedLeave) return { status: 'On Leave', label: `Leave (${approvedLeave.type})`, badge: 'bg-purple-50 text-purple-700 border-purple-200' };
+      const rec = getAttendanceRecordForDate(empId, dateStr);
+      if (rec) {
+        const map = {
+          'Present': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          'Late': 'bg-amber-50 text-amber-800 border-amber-200',
+          'Half Day': 'bg-sky-50 text-sky-700 border-sky-200',
+          'Absent': 'bg-rose-50 text-rose-700 border-rose-200',
+          'On Leave': 'bg-purple-50 text-purple-700 border-purple-200'
+        };
+        return { status: rec.status, label: rec.status, badge: map[rec.status] || 'bg-zinc-100 text-zinc-700 border-zinc-200', rec };
+      }
+      if (dateStr < state.companyLaunchDate) return { status: 'Pre-Launch', label: '—', badge: 'bg-zinc-50 text-zinc-400 border-zinc-100' };
+      return { status: 'Unmarked', label: 'Unmarked', badge: 'bg-zinc-50 text-zinc-500 border-zinc-200' };
+    }
+
+    function getMonthlyLeaveDeductionBreakdown(emp, ymStr = state.payrollMonth || '2026-12') {
+      const [y, m] = ymStr.split('-').map(Number);
+      const monthStart = `${ymStr}-01`;
+      const daysInM = getDaysInPayrollMonth(ymStr);
+      const monthEnd = `${ymStr}-${String(daysInM).padStart(2, '0')}`;
+
+      let approvedSLDays = 0;
+      let unapprovedLeaveDays = 0;
+      let excessLeaveDays = 0;
+
+      (state.leaves || []).forEach(lv => {
+        if (lv.empId !== emp.id) return;
+        const overlapStart = lv.startDate > monthStart ? lv.startDate : monthStart;
+        const overlapEnd = lv.endDate < monthEnd ? lv.endDate : monthEnd;
+        if (overlapEnd < overlapStart) return;
+        const daysInMonth = computeInclusiveDays(overlapStart, overlapEnd);
+
+        if (lv.status === 'Approved') {
+          if (lv.type === 'SL') {
+            approvedSLDays += daysInMonth;
+          }
+          if (lv.excessDays && lv.excessDays > 0) {
+            excessLeaveDays += Math.min(daysInMonth, lv.excessDays);
+          }
+        } else {
+          // Pending or Rejected leaves taken in this month count as unapproved leave days
+          unapprovedLeaveDays += daysInMonth;
+        }
+      });
+
+      const slHalfPayCutDays = approvedSLDays * 0.5;
+      const autoLeaveCutDays = slHalfPayCutDays + unapprovedLeaveDays + excessLeaveDays;
+
+      return {
+        approvedSLDays,
+        slHalfPayCutDays,
+        unapprovedLeaveDays,
+        excessLeaveDays,
+        autoLeaveCutDays
+      };
+    }
+
+    function calculateEmployeePayroll(emp) {
+      const grossMonthly = Number(emp.monthlySalary) || 0;
+      const bonus = Number(emp.bonus) || 0;
+      const monthDays = getDaysInPayrollMonth(state.payrollMonth);
+      const perDayRate = monthDays > 0 ? grossMonthly / monthDays : 0;
+
+      const leaveBreakdown = getMonthlyLeaveDeductionBreakdown(emp, state.payrollMonth);
+      const manualCutDays = Math.max(0, Number(emp.manualCutDays) || 0);
+      const totalCutDays = leaveBreakdown.autoLeaveCutDays + manualCutDays;
+
+      const lopDeduction = Math.round(totalCutDays * perDayRate);
+      const totalEarnings = grossMonthly + bonus;
+      const netPay = Math.max(0, totalEarnings - lopDeduction);
+      const status = state.payrollStatus[emp.id] || 'Pending';
+
+      return {
+        grossMonthly,
+        bonus,
+        monthDays,
+        perDayRate,
+        leaveBreakdown,
+        manualCutDays,
+        cutDays: totalCutDays,
+        lopDeduction,
+        totalEarnings,
+        netPay,
+        status
+      };
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION & SIDEBAR ROUTING
+    // =========================================================================
+    const ADMIN_NAV = [
+      { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', subtitle: 'Company overview & live pulse' },
+      { id: 'employees', label: 'Employees', icon: 'users', subtitle: 'Team directory, IDs & onboarding' },
+      { id: 'attendance', label: 'Attendance', icon: 'clock', subtitle: 'Check-ins, breaks, calendar & corrections' },
+      { id: 'leaves', label: 'Leaves', icon: 'calendar-off', subtitle: 'CL, SL & PL requests & policy balances' },
+      { id: 'resignations', label: 'Resignations', icon: 'file-warning', subtitle: 'Offboarding approvals & 1-month notice period' },
+      { id: 'payroll', label: 'Payroll & Slips', icon: 'wallet', subtitle: 'Monthly payable, deductions & payslips' },
+      { id: 'calendar', label: 'Holiday Calendar', icon: 'calendar-days', subtitle: 'National & studio holidays' },
+      { id: 'reports', label: 'Reports', icon: 'bar-chart-3', subtitle: 'Export attendance, directory & payroll CSV' },
+      { id: 'settings', label: 'Settings', icon: 'settings', subtitle: 'Company profile, shifts & passwords' }
+    ];
+
+    const EMPLOYEE_NAV = [
+      { id: 'emp_home', label: 'My Workspace', icon: 'home', subtitle: 'Daily check-in, break timer & leave summary' },
+      { id: 'emp_attendance', label: 'My Attendance', icon: 'calendar-check', subtitle: 'Monthly calendar & regularization' },
+      { id: 'emp_leaves', label: 'Apply & Leaves', icon: 'calendar-plus', subtitle: 'Apply for CL, SL or PL & track status' },
+      { id: 'emp_payslips', label: 'My Payslips', icon: 'receipt', subtitle: 'View & download monthly payslips' },
+      { id: 'emp_resignation', label: 'Resignation', icon: 'file-warning', subtitle: 'Submit resignation & 1-month notice period' },
+      { id: 'emp_security', label: 'Account & PIN', icon: 'shield-check', subtitle: 'Update your login password / PIN' }
+    ];
+
+    function navigateTo(tabId) {
+      state.activeTab = tabId;
+      toggleMobileSidebar(false);
+      renderSidebar();
+      renderMainView();
+    }
+
+    function toggleMobileSidebar(open) {
+      const sb = document.getElementById('app-sidebar');
+      const bd = document.getElementById('mobile-sidebar-backdrop');
+      if (!sb || !bd) return;
+      if (open) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+
+    function toggleQuickMenu(force) {
+      const menu = document.getElementById('quick-action-menu');
+      if (!menu) return;
+      if (typeof force === 'boolean') {
+        menu.classList.toggle('hidden', !force);
+      } else {
+        menu.classList.toggle('hidden');
+      }
+    }
+
+    function handleGlobalSearch(q) {
+      state.searchQuery = (q || '').trim().toLowerCase();
+      if (state.activeTab !== 'employees' && state.searchQuery) {
+        state.activeTab = 'employees';
+        renderSidebar();
+      }
+      renderMainView();
+    }
+
+    function renderSidebar() {
+      const navEl = document.getElementById('sidebar-nav');
+      if (!navEl) return;
+      const isAdmin = state.auth.role === 'admin';
+      const items = isAdmin ? ADMIN_NAV : EMPLOYEE_NAV;
+      const pendingLeaves = state.leaves.filter(l => l.status === 'Pending').length + (state.leaveCorrections || []).filter(c => c.status === 'Pending').length;
+      const pendingCorrs = (state.attendanceCorrections || []).filter(c => c.status === 'Pending').length;
+      const pendingResigns = (state.resignations || []).filter(r => r.status === 'Pending').length;
+
+      navEl.innerHTML = `
+        <div class="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">${isAdmin ? 'Admin Console' : 'Employee Portal'}</div>
+        ${items.map(item => {
+          const active = state.activeTab === item.id;
+          let badge = '';
+          if (isAdmin && item.id === 'leaves' && pendingLeaves > 0) {
+            badge = `<span class="ml-auto px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800">${pendingLeaves}</span>`;
+          }
+          if (isAdmin && item.id === 'attendance' && pendingCorrs > 0) {
+            badge = `<span class="ml-auto px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-indigo-100 text-indigo-800">${pendingCorrs}</span>`;
+          }
+          if (isAdmin && item.id === 'resignations' && pendingResigns > 0) {
+            badge = `<span class="ml-auto px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-100 text-rose-800">${pendingResigns}</span>`;
+          }
+          return `
+            <button onclick="navigateTo('${item.id}')" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium transition cursor-pointer ${active ? 'bg-zinc-900 text-white shadow-xs' : 'text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900'}">
+              <i data-lucide="${item.icon}" class="w-4 h-4 ${active ? 'text-indigo-400' : 'text-zinc-500'}"></i>
+              <span>${item.label}</span>
+              ${badge}
+            </button>
+          `;
+        }).join('')}
+      `;
+      lucide.createIcons();
+    }
+
+    function renderMainView() {
+      const viewport = document.getElementById('main-viewport');
+      const titleEl = document.getElementById('topbar-title');
+      const subEl = document.getElementById('topbar-subtitle');
+      if (!viewport) return;
+
+      const isAdmin = state.auth.role === 'admin';
+      const items = isAdmin ? ADMIN_NAV : EMPLOYEE_NAV;
+      const currentNav = items.find(i => i.id === state.activeTab) || items[0];
+      if (titleEl) titleEl.textContent = currentNav.label;
+      if (subEl) subEl.textContent = `${currentNav.subtitle} • ${state.company.name}`;
+
+      let html = '';
+      if (isAdmin) {
+        switch (state.activeTab) {
+          case 'employees': html = renderEmployeesView(); break;
+          case 'attendance': html = renderAttendanceView(); break;
+          case 'leaves': html = renderLeavesView(); break;
+          case 'resignations': html = renderAdminResignationsView(); break;
+          case 'payroll': html = renderPayrollView(); break;
+          case 'calendar': html = renderCalendarView(); break;
+          case 'reports': html = renderReportsView(); break;
+          case 'settings': html = renderSettingsView(); break;
+          default: html = renderDashboardView();
+        }
+      } else {
+        switch (state.activeTab) {
+          case 'emp_attendance': html = renderEmployeePortalAttendance(); break;
+          case 'emp_leaves': html = renderEmployeePortalLeaves(); break;
+          case 'emp_payslips': html = renderEmployeePortalPayslips(); break;
+          case 'emp_resignation': html = renderEmployeePortalResignation(); break;
+          case 'emp_security': html = renderEmployeePortalSecurity(); break;
+          default: html = renderEmployeePortalHome();
+        }
+      }
+
+      viewport.innerHTML = `<div class="view-enter max-w-7xl mx-auto space-y-6">${html}</div>`;
+      lucide.createIcons();
+    }
+
+    function computeInclusiveDays(startStr, endStr) {
+      if (!startStr || !endStr) return 0;
+      const s = new Date(startStr + 'T00:00:00');
+      const e = new Date(endStr + 'T00:00:00');
+      if (e < s) return 0;
+      return Math.round((e - s) / 86400000) + 1;
+    }
+
+    function openModal(innerHtml) {
+      const root = document.getElementById('modal-root');
+      const content = document.getElementById('modal-content');
+      if (!root || !content) return;
+      content.innerHTML = innerHtml;
+      root.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      if (root) root.classList.add('hidden');
+    }
+
+    function openDialog(innerHtml) {
+      const root = document.getElementById('dialog-root');
+      const content = document.getElementById('dialog-content');
+      if (!root || !content) return;
+      content.innerHTML = innerHtml;
+      root.classList.remove('hidden');
+      root.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeDialog() {
+      const root = document.getElementById('dialog-root');
+      if (!root) return;
+      root.classList.add('hidden');
+      root.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 5. MODULE 1: ADMIN DASHBOARD VIEW
+    // =========================================================================
+    function renderDashboardView() {
+      const totalEmps = state.employees.length;
+      const dateStr = state.attendanceSelectedDate || '2026-12-02';
+      let presentCount = 0;
+      let absentCount = 0;
+      let onLeaveCount = 0;
+
+      state.employees.forEach(emp => {
+        const st = getDayComputedStatus(emp.id, dateStr).status;
+        if (st === 'Present' || st === 'Late' || st === 'Half Day') presentCount++;
+        else if (st === 'Absent') absentCount++;
+        else if (st === 'On Leave') onLeaveCount++;
+      });
+
+      const pendingLeaves = state.leaves.filter(l => l.status === 'Pending');
+      const pendingLeaveCorrs = (state.leaveCorrections || []).filter(c => c.status === 'Pending');
+      const pendingResigns = (state.resignations || []).filter(r => r.status === 'Pending');
+      const totalPendingApprovals = pendingLeaves.length + pendingLeaveCorrs.length + pendingResigns.length;
+
+      const monthlyExpense = state.employees.reduce((sum, e) => sum + calculateEmployeePayroll(e).netPay, 0);
+
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-card">
+            <div class="flex items-center justify-between text-zinc-500 text-xs font-medium">
+              <span>Total Team</span>
+              <i data-lucide="users" class="w-4 h-4 text-indigo-600"></i>
+            </div>
+            <div class="text-2xl font-bold text-zinc-900 mt-2 font-mono">${totalEmps}</div>
+            <div class="text-[11px] text-zinc-400 mt-1">Active & Training members</div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-card">
+            <div class="flex items-center justify-between text-zinc-500 text-xs font-medium">
+              <span>Attendance (${dateStr})</span>
+              <i data-lucide="user-check" class="w-4 h-4 text-emerald-600"></i>
+            </div>
+            <div class="text-2xl font-bold text-zinc-900 mt-2 font-mono">${presentCount} <span class="text-xs font-normal text-zinc-400">Present</span></div>
+            <div class="text-[11px] text-zinc-500 mt-1">${absentCount} Absent • ${onLeaveCount} On Leave</div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-card">
+            <div class="flex items-center justify-between text-zinc-500 text-xs font-medium">
+              <span>Pending Approvals</span>
+              <i data-lucide="bell-ring" class="w-4 h-4 text-amber-600"></i>
+            </div>
+            <div class="text-2xl font-bold text-zinc-900 mt-2 font-mono">${totalPendingApprovals}</div>
+            <div class="text-[11px] text-zinc-500 mt-1">${pendingLeaves.length} Leaves • ${pendingLeaveCorrs.length} Corrections • ${pendingResigns.length} Resignations</div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-card">
+            <div class="flex items-center justify-between text-zinc-500 text-xs font-medium">
+              <span>Monthly Payroll (${formatPayrollMonthLabel(state.payrollMonth)})</span>
+              <i data-lucide="wallet" class="w-4 h-4 text-zinc-800"></i>
+            </div>
+            <div class="text-2xl font-bold text-zinc-900 mt-2 font-mono">${formatINR(monthlyExpense)}</div>
+            <div class="text-[11px] text-zinc-500 mt-1">Net payable after deductions</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-zinc-200/80 shadow-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-zinc-200/80 flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-zinc-900">Pending Leave & Early-Return Approvals</h3>
+              <button onclick="navigateTo('leaves')" class="text-xs font-medium text-indigo-600 hover:underline cursor-pointer">View All →</button>
+            </div>
+            ${pendingLeaves.length === 0 && pendingLeaveCorrs.length === 0 ? `
+              <div class="p-10 text-center text-xs text-zinc-400">All caught up! No pending leave approvals right now.</div>
+            ` : `
+              <div class="divide-y divide-zinc-100 text-xs">
+                ${pendingLeaves.map(lv => {
+                  const emp = getEmployee(lv.empId);
+                  return `
+                    <div class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div class="font-semibold text-zinc-900">${emp ? emp.name : lv.empId} • <span class="font-mono">${lv.type}</span> (${lv.days}d)</div>
+                        <div class="text-zinc-500 mt-0.5">${lv.startDate} → ${lv.endDate} • ${lv.reason || 'No reason provided'}</div>
+                      </div>
+                      <div class="flex items-center gap-1.5">
+                        <button onclick="handleLeaveAction('${lv.id}', 'Approved')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-medium cursor-pointer">Approve</button>
+                        <button onclick="handleLeaveAction('${lv.id}', 'Rejected')" class="px-3 py-1.5 rounded-lg border border-zinc-200 text-zinc-700 font-medium cursor-pointer">Decline</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+                ${pendingLeaveCorrs.map(c => {
+                  const emp = getEmployee(c.empId);
+                  return `
+                    <div class="px-5 py-3.5 bg-amber-50/40 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div class="font-semibold text-zinc-900">${emp ? emp.name : c.empId} • Early Return Correction</div>
+                        <div class="text-zinc-500 mt-0.5">${c.oldDays}d → <b>${c.newDays}d</b> • ${c.reason}</div>
+                      </div>
+                      <div class="flex items-center gap-1.5">
+                        <button onclick="handleLeaveCorrectionAction('${c.id}', 'Approved')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-medium cursor-pointer">Approve</button>
+                        <button onclick="handleLeaveCorrectionAction('${c.id}', 'Rejected')" class="px-3 py-1.5 rounded-lg border border-zinc-200 text-zinc-700 font-medium cursor-pointer">Decline</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+
+          <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-zinc-900">Quick Studio Actions</h3>
+            </div>
+            <div class="space-y-2 text-xs">
+              <button onclick="openEmployeeModal()" class="w-full p-3 rounded-xl border border-zinc-200 hover:bg-zinc-50 flex items-center justify-between font-medium text-zinc-800 cursor-pointer">
+                <span class="flex items-center gap-2.5"><i data-lucide="user-plus" class="w-4 h-4 text-indigo-600"></i> Onboard New Employee</span>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
+              </button>
+              <button onclick="navigateTo('attendance')" class="w-full p-3 rounded-xl border border-zinc-200 hover:bg-zinc-50 flex items-center justify-between font-medium text-zinc-800 cursor-pointer">
+                <span class="flex items-center gap-2.5"><i data-lucide="clock" class="w-4 h-4 text-emerald-600"></i> Daily Attendance Sheet</span>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
+              </button>
+              <button onclick="navigateTo('payroll')" class="w-full p-3 rounded-xl border border-zinc-200 hover:bg-zinc-50 flex items-center justify-between font-medium text-zinc-800 cursor-pointer">
+                <span class="flex items-center gap-2.5"><i data-lucide="wallet" class="w-4 h-4 text-amber-600"></i> Run Monthly Payroll</span>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
+              </button>
+              <button onclick="navigateTo('resignations')" class="w-full p-3 rounded-xl border border-zinc-200 hover:bg-zinc-50 flex items-center justify-between font-medium text-zinc-800 cursor-pointer">
+                <span class="flex items-center gap-2.5"><i data-lucide="file-warning" class="w-4 h-4 text-rose-600"></i> Resignations & Notice (${pendingResigns.length})</span>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. MODULE 2: EMPLOYEE DIRECTORY & ONBOARDING
+    // =========================================================================
+    function renderEmployeesView() {
+      const q = (state.searchQuery || '').toLowerCase();
+      const statusFilter = state.employeeStatusFilter || 'ALL';
+      const filtered = state.employees.filter(emp => {
+        const matchesStatus = statusFilter === 'ALL' || emp.status === statusFilter;
+        const idStr = (emp.idDocuments || []).map(d => `${d.type} ${d.detail}`).join(' ').toLowerCase();
+        const matchesQuery = !q || emp.name.toLowerCase().includes(q) || emp.id.toLowerCase().includes(q) || emp.role.toLowerCase().includes(q) || idStr.includes(q);
+        return matchesStatus && matchesQuery;
+      });
+
+      return `
+        <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card overflow-hidden">
+          <div class="px-5 py-4 border-b border-zinc-200/80 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-semibold text-zinc-900">Team Directory (${filtered.length})</h3>
+              <p class="text-[11px] text-zinc-500">Manage employees, trainees, ID documents, monthly payable salaries & portal PINs</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <select onchange="state.employeeStatusFilter = this.value; renderMainView()" class="px-3 py-1.5 rounded-xl border border-zinc-200 bg-white font-medium">
+                <option value="ALL" ${statusFilter === 'ALL' ? 'selected' : ''}>All Statuses</option>
+                <option value="Active" ${statusFilter === 'Active' ? 'selected' : ''}>Active</option>
+                <option value="Training Period" ${statusFilter === 'Training Period' ? 'selected' : ''}>Training Period</option>
+                <option value="Notice Period" ${statusFilter === 'Notice Period' ? 'selected' : ''}>Notice Period</option>
+              </select>
+              <button onclick="openEmployeeModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-medium cursor-pointer">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Add Employee
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-zinc-200/80 bg-zinc-50/70 text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+                  <th class="py-3 px-4">Employee</th>
+                  <th class="py-3 px-4">Role & Dept</th>
+                  <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-4">IDs & Documents</th>
+                  <th class="py-3 px-4">Monthly Payable</th>
+                  <th class="py-3 px-4">Leave Balance</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-100 text-xs">
+                ${filtered.length === 0 ? `
+                  <tr><td colspan="7" class="py-12 text-center text-zinc-400">No employees found. Click <b>Add Employee</b> to onboard your team.</td></tr>
+                ` : filtered.map(emp => {
+                  const { balances } = getEffectiveLeaveBalances(emp);
+                  const docs = emp.idDocuments || [];
+                  const statusCls = emp.status === 'Training Period'
+                    ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                    : emp.status === 'Notice Period'
+                    ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                    : 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+                  return `
+                    <tr class="hover:bg-zinc-50/70">
+                      <td class="py-3 px-4">
+                        <div class="font-semibold text-zinc-900">${emp.name}</div>
+                        <div class="text-[10px] text-zinc-400 font-mono">${emp.id} • Joined ${emp.joinDate}</div>
+                      </td>
+                      <td class="py-3 px-4">
+                        <div class="font-medium text-zinc-800">${emp.role}</div>
+                        <div class="text-[11px] text-zinc-400">${emp.department || 'Studio'}</div>
+                      </td>
+                      <td class="py-3 px-4">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${statusCls}">${emp.status}</span>
+                        ${emp.status === 'Training Period' && emp.trainingEndDate ? `<div class="text-[10px] text-indigo-600 mt-0.5 font-mono">Ends ${emp.trainingEndDate}</div>` : ''}
+                        ${emp.status === 'Notice Period' && emp.lastWorkingDay ? `<div class="text-[10px] text-rose-600 mt-0.5 font-mono">LWD ${emp.lastWorkingDay}</div>` : ''}
+                      </td>
+                      <td class="py-3 px-4">
+                        ${docs.length === 0 ? `<span class="text-zinc-400">—</span>` : docs.map(d => `
+                          <div class="text-[11px]"><span class="text-zinc-500">${d.type}:</span> <span class="font-mono font-medium text-zinc-800">${d.detail}</span></div>
+                        `).join('')}
+                      </td>
+                      <td class="py-3 px-4 font-mono font-semibold text-zinc-900">${formatINR(emp.monthlySalary)}</td>
+                      <td class="py-3 px-4 font-mono text-[11px]">CL:${balances.CL} • SL:${balances.SL} • PL:${balances.PL}</td>
+                      <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                        <button onclick="openEmployeeDrawer('${emp.id}')" class="px-2.5 py-1 rounded-lg border border-zinc-200 hover:bg-zinc-100 text-zinc-700 font-medium cursor-pointer">View</button>
+                        <button onclick="openEmployeeModal('${emp.id}')" class="px-2.5 py-1 rounded-lg border border-zinc-200 hover:bg-zinc-100 text-zinc-700 font-medium cursor-pointer">Edit</button>
+                        <button onclick="confirmDeleteEmployee('${emp.id}')" title="Delete Employee" class="p-1.5 rounded-lg border border-zinc-200 hover:bg-rose-50 hover:text-rose-600 text-zinc-500 cursor-pointer inline-flex items-center">
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function openEmployeeModal(empId = null) {
+      const emp = empId ? getEmployee(empId) : null;
+      const nextId = emp ? emp.id : `PS-${String(101 + state.employees.length).padStart(3, '0')}`;
+      const existingDocs = emp && emp.idDocuments && emp.idDocuments.length > 0
+        ? emp.idDocuments
+        : [{ type: 'Aadhaar Card', detail: '' }];
+
+      openModal(`
+        <div class="px-6 py-4 border-b border-zinc-200 flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-zinc-900">${emp ? `Edit ${emp.name}` : 'Onboard New Employee'}</h3>
+            <p class="text-[11px] text-zinc-500">Piksel Studio • Employee Profile & Compensation</p>
+          </div>
+          <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-zinc-100 text-zinc-500 cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form onsubmit="saveEmployeeProfile(event, '${emp ? emp.id : ''}')" class="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-medium text-zinc-700 mb-1">Full Name *</label>
+              <input id="emp-f-name" type="text" required value="${emp ? emp.name : ''}" placeholder="e.g. Riya Sen" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+            </div>
+            <div>
+              <label class="block font-medium text-zinc-700 mb-1">Employee ID *</label>
+              <input id="emp-f-id" type="text" required value="${nextId}" ${emp ? 'readonly' : ''} class="w-full px-3 py-2 rounded-xl border border-zinc-200 font-mono ${emp ? 'bg-zinc-50 text-zinc-500' : ''}" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-medium text-zinc-700 mb-1">Job Role / Designation *</label>
+              <input id="emp-f-role" type="text" required value="${emp ? emp.role : ''}" placeholder="e.g. UI/UX Designer" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+            </div>
+            <div>
+              <label class="block font-medium text-zinc-700 mb-1">Department</label>
+              <input id="emp-f-dept" type="text" value="${emp ? (emp.department || '') : 'Design & Product'}" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-medium text-zinc-700 mb-1">Work Email (Optional)</label>
+              <input id="emp-f-email" type="email" value="${emp ? (emp.email || '') : ''}" placeholder="Optional" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+            </div>
+            <div>
+              <label class="block font-medium text-zinc-700 mb-1">Phone Number</label>
+              <input id="emp-f-phone" type="text" value="${emp ? (emp.phone || '') : ''}" placeholder="+91 98300 00000" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block font-medium text-zinc-700 mb-1">Joining Date *</label>
+              <input id="emp-f-join" type="date" required value="${emp ? emp.joinDate : '2026-12-02'}" class="w-full px-3 py-2 rounded-xl border border-zinc-200 font-mono" />
+            </div>
+            <div>
+              <label class="block font-medium text-zinc-700 mb-1">Monthly Payable (₹) *</label>
+              <input id="emp-f-salary" type="number" min="0" required value="${emp ? emp.monthlySalary : ''}" placeholder="45000" class="w-full px-3 py-2 rounded-xl border border-zinc-200 font-mono" />
+            </div>
+            <div>
+              <label class="block font-medium text-zinc-700 mb-1">Portal Login PIN *</label>
+              <input id="emp-f-pin" type="text" required value="${emp ? (emp.pin || '1234') : '1234'}" class="w-full px-3 py-2 rounded-xl border border-zinc-200 font-mono" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-medium text-zinc-700 mb-1">Employment Status</label>
+              <select id="emp-f-status" onchange="document.getElementById('emp-training-end-wrap').classList.toggle('hidden', this.value !== 'Training Period')" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white">
+                <option value="Active" ${!emp || emp.status === 'Active' ? 'selected' : ''}>Active</option>
+                <option value="Training Period" ${emp && emp.status === 'Training Period' ? 'selected' : ''}>Training Period</option>
+                <option value="Notice Period" ${emp && emp.status === 'Notice Period' ? 'selected' : ''}>Notice Period</option>
+              </select>
+            </div>
+            <div id="emp-training-end-wrap" class="${emp && emp.status === 'Training Period' ? '' : 'hidden'}">
+              <label class="block font-medium text-zinc-700 mb-1">Training Period End Date</label>
+              <input id="emp-f-training-end" type="date" value="${emp ? (emp.trainingEndDate || '') : ''}" class="w-full px-3 py-2 rounded-xl border border-zinc-200 font-mono" />
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <div class="flex items-center justify-between">
+              <label class="font-semibold text-zinc-800">Identification Documents / IDs</label>
+              <button type="button" onclick="addEmployeeIdRow()" class="text-[11px] font-semibold text-indigo-600 hover:underline cursor-pointer">+ Add Another ID</button>
+            </div>
+            <div id="emp-id-docs-container" class="space-y-2">
+              ${existingDocs.map(d => renderEmployeeIdRowHTML(d.type, d.detail)).join('')}
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-3 border-t border-zinc-200">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-zinc-200 font-medium cursor-pointer">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold cursor-pointer">${emp ? 'Save Changes' : 'Add Employee'}</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function renderEmployeeIdRowHTML(selectedType = 'Aadhaar Card', detail = '') {
+      const types = ['Aadhaar Card', 'PAN Card', 'Passport', 'Voter ID', 'Driving License', 'UAN / PF', 'Bank Account', 'Other ID'];
+      return `
+        <div class="emp-id-row grid grid-cols-12 gap-2 items-center">
+          <select class="emp-id-type col-span-5 px-2.5 py-2 rounded-xl border border-zinc-200 bg-white">
+            ${types.map(t => `<option value="${t}" ${t === selectedType ? 'selected' : ''}>${t}</option>`).join('')}
+          </select>
+          <input type="text" value="${detail || ''}" placeholder="ID Number / Details" class="emp-id-detail col-span-6 px-3 py-2 rounded-xl border border-zinc-200 font-mono" />
+          <button type="button" onclick="this.parentElement.remove()" class="col-span-1 p-2 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer flex justify-center">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `;
+    }
+
+    function addEmployeeIdRow() {
+      const container = document.getElementById('emp-id-docs-container');
+      if (!container) return;
+      container.insertAdjacentHTML('beforeend', renderEmployeeIdRowHTML('PAN Card', ''));
+      lucide.createIcons();
+    }
+
+    function saveEmployeeProfile(e, existingId) {
+      e.preventDefault();
+      const id = document.getElementById('emp-f-id').value.trim();
+      const name = document.getElementById('emp-f-name').value.trim();
+      const role = document.getElementById('emp-f-role').value.trim();
+      const department = document.getElementById('emp-f-dept').value.trim();
+      const email = document.getElementById('emp-f-email').value.trim();
+      const phone = document.getElementById('emp-f-phone').value.trim();
+      const joinDate = document.getElementById('emp-f-join').value;
+      const monthlySalary = Math.max(0, Number(document.getElementById('emp-f-salary').value) || 0);
+      const pin = document.getElementById('emp-f-pin').value.trim() || '1234';
+      const status = document.getElementById('emp-f-status').value;
+      const trainingEndDate = status === 'Training Period' ? document.getElementById('emp-f-training-end').value : '';
+
+      const idDocuments = [];
+      document.querySelectorAll('#emp-id-docs-container .emp-id-row').forEach(row => {
+        const t = row.querySelector('.emp-id-type')?.value || 'ID';
+        const d = row.querySelector('.emp-id-detail')?.value.trim() || '';
+        if (d) idDocuments.push({ type: t, detail: d });
+      });
+
+      const initials = name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'PS';
+      const avatar = `https://placehold.co/80x80/4f46e5/ffffff?text=${encodeURIComponent(initials)}`;
+
+      if (existingId) {
+        const emp = getEmployee(existingId);
+        if (emp) {
+          Object.assign(emp, { name, role, department, email, phone, joinDate, monthlySalary, pin, status, trainingEndDate, idDocuments, avatar });
+          getEffectiveLeaveBalances(emp);
+        }
+        showToast(`Updated profile for ${name}`);
+      } else {
+        if (getEmployee(id)) {
+          showToast(`Employee ID ${id} already exists`, 'error');
+          return;
+        }
+        const newEmp = {
+          id,
+          name,
+          role,
+          department,
+          email,
+          phone,
+          joinDate,
+          monthlySalary,
+          bonus: 0,
+          manualCutDays: 0,
+          pin,
+          status,
+          trainingEndDate,
+          idDocuments,
+          avatar
+        };
+        getEffectiveLeaveBalances(newEmp);
+        state.employees.push(newEmp);
+        showToast(`Onboarded ${name} (${id})`);
+      }
+
+      saveState();
+      populateEmployeeLoginDropdown();
+      closeModal();
+      renderMainView();
+    }
+
+    // =========================================================================
+    // 8. MODULE 4: LEAVE MANAGEMENT (CL, SL & PL RULES + EARLY RETURN CORRECTION)
+    // =========================================================================
+    function renderLeavesView() {
+      const pendingLeaveCorrs = (state.leaveCorrections || []).filter(c => c.status === 'Pending');
+      return `
+        <div class="space-y-6">
+          ${pendingLeaveCorrs.length > 0 ? `
+            <div class="bg-amber-50/70 rounded-2xl border border-amber-200 shadow-card overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-amber-200/80 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4 text-amber-700"></i>
+                  <h3 class="text-xs font-bold text-amber-950 uppercase tracking-wider">Pending Leave Early-Return / Correction Requests (${pendingLeaveCorrs.length})</h3>
+                </div>
+              </div>
+              <div class="divide-y divide-amber-200/60 text-xs">
+                ${pendingLeaveCorrs.map(c => {
+                  const emp = getEmployee(c.empId);
+                  const lv = state.leaves.find(l => l.id === c.leaveId);
+                  return `
+                    <div class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div class="font-semibold text-zinc-900">${emp ? emp.name : c.empId} • <span class="font-mono">${lv ? lv.type : ''}</span></div>
+                        <div class="text-zinc-600 mt-0.5">
+                          Approved: <b class="font-mono">${c.oldStartDate} → ${c.oldEndDate} (${c.oldDays}d)</b>
+                          <span class="mx-1.5 text-zinc-400">→</span>
+                          Actual Taken: <b class="font-mono text-emerald-700">${c.newDays === 0 ? '0d (Returned / Cancelled)' : `${c.newStartDate} → ${c.newEndDate} (${c.newDays}d)`}</b>
+                        </div>
+                        <div class="text-[11px] text-zinc-500 mt-0.5">Reason: ${c.reason || 'Returned to work early'}</div>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <button onclick="handleLeaveCorrectionAction('${c.id}', 'Approved')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium cursor-pointer">Approve & Recalculate Payroll</button>
+                        <button onclick="handleLeaveCorrectionAction('${c.id}', 'Rejected')" class="px-3 py-1.5 rounded-lg bg-white border border-zinc-200 hover:bg-rose-50 hover:text-rose-600 text-zinc-700 font-medium cursor-pointer">Decline</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-zinc-200/80 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-semibold text-zinc-900">Leave Applications, Corrections & Policy Workflows</h3>
+                <p class="text-[11px] text-zinc-500">CL: 10/yr (Full pay, max 3 consecutive days unless Special Request) • SL: 14/yr (Half pay 50%) • PL: Unlocks after 1 yr, 10-day advance notice, max 28d accumulation</p>
+              </div>
+              <button onclick="openLeaveModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium cursor-pointer">
+                <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i> Log Leave
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-zinc-200/80 bg-zinc-50/70 text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+                    <th class="py-3 px-4">Employee</th>
+                    <th class="py-3 px-4">Type & Pay Rule</th>
+                    <th class="py-3 px-4">Dates & Days</th>
+                    <th class="py-3 px-4">Reason</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-100 text-xs">
+                  ${state.leaves.length === 0 ? `
+                    <tr><td colspan="6" class="py-12 text-center text-zinc-400">No leave requests recorded yet.</td></tr>
+                  ` : state.leaves.map(lv => {
+                    const emp = getEmployee(lv.empId);
+                    return `
+                      <tr>
+                        <td class="py-3 px-4 font-semibold text-zinc-900">${emp ? emp.name : lv.empId}</td>
+                        <td class="py-3 px-4">
+                          <span class="px-2 py-0.5 rounded-md bg-zinc-100 font-semibold">${lv.type}</span>
+                          <span class="ml-1 text-[11px] text-zinc-500">${lv.type === 'SL' ? 'Half Pay (50%)' : 'Full Pay'}</span>
+                          ${lv.isSpecialRequest ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-semibold">Special Request</span>` : ''}
+                          ${lv.correctedNote ? `<div class="text-[10px] text-indigo-600 font-medium mt-0.5">${lv.correctedNote}</div>` : ''}
+                        </td>
+                        <td class="py-3 px-4 font-mono text-[11px]">${lv.startDate} → ${lv.endDate} (<b>${lv.days}d</b>)</td>
+                        <td class="py-3 px-4 text-zinc-600 max-w-xs truncate">${lv.reason || '—'}</td>
+                        <td class="py-3 px-4">
+                          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${lv.status === 'Approved' ? 'bg-emerald-50 text-emerald-700' : lv.status === 'Rejected' ? 'bg-rose-50 text-rose-700' : lv.status === 'Cancelled' ? 'bg-zinc-100 text-zinc-600' : 'bg-amber-50 text-amber-700'}">${lv.status}</span>
+                        </td>
+                        <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                          ${lv.status === 'Pending' ? `
+                            <button onclick="handleLeaveAction('${lv.id}', 'Approved')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-medium cursor-pointer">Approve</button>
+                            <button onclick="handleLeaveAction('${lv.id}', 'Rejected')" class="px-2.5 py-1 rounded-lg border border-zinc-200 text-zinc-700 font-medium cursor-pointer">Decline</button>
+                          ` : lv.status === 'Approved' ? `
+                            <button onclick="openLeaveCorrectionModal('${lv.id}', true)" class="px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50/60 hover:bg-indigo-100 text-indigo-700 font-medium cursor-pointer">Correct Days</button>
+                          ` : '<span class="text-zinc-400">—</span>'}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openLeaveCorrectionModal(leaveId, isAdminDirect = false) {
+      const lv = state.leaves.find(l => l.id === leaveId);
+      if (!lv) return;
+      const emp = getEmployee(lv.empId);
+      openDialog(`
+        <div class="p-6 space-y-4 text-xs">
+          <div class="flex items-center justify-between border-b border-zinc-200 pb-3">
+            <div>
+              <h3 class="text-sm font-bold text-zinc-900">${isAdminDirect ? 'Correct Approved Leave Days' : 'Request Leave Early-Return Correction'}</h3>
+              <p class="text-[11px] text-zinc-500">${emp ? emp.name : lv.empId} • Currently approved: <b class="font-mono">${lv.startDate} → ${lv.endDate} (${lv.days}d ${lv.type})</b></p>
+            </div>
+            <button onclick="closeDialog()" class="p-1.5 rounded-lg hover:bg-zinc-100 text-zinc-500 cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <form onsubmit="submitLeaveCorrection(event, '${lv.id}', ${isAdminDirect})" class="space-y-3">
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-zinc-50 border border-zinc-200/80 cursor-pointer">
+              <input id="lv-corr-zero" type="checkbox" onchange="document.getElementById('lv-corr-dates-wrap').classList.toggle('opacity-40', this.checked)" class="rounded border-zinc-300" />
+              <span class="font-medium text-zinc-800">Returned without taking any leave (0 days taken / Cancel leave)</span>
+            </label>
+            <div id="lv-corr-dates-wrap" class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-medium text-zinc-700 mb-1">Actual Start Date</label>
+                <input id="lv-corr-start" type="date" required value="${lv.startDate}" class="w-full px-3 py-2 rounded-xl border border-zinc-200 font-mono" />
+              </div>
+              <div>
+                <label class="block font-medium text-zinc-700 mb-1">Actual Last Leave Date</label>
+                <input id="lv-corr-end" type="date" required value="${lv.startDate}" class="w-full px-3 py-2 rounded-xl border border-zinc-200 font-mono" />
+              </div>
+            </div>
+            <div>
+              <label class="block font-medium text-zinc-700 mb-1">Reason for Correction *</label>
+              <input id="lv-corr-reason" type="text" required placeholder="e.g. Returned to work after 1 day instead of 2 days" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+            </div>
+            <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 text-[11px] text-indigo-900">
+              Unused leave days will be restored to the employee's <b>${lv.type}</b> balance and <b>Payroll deductions</b> will automatically recalculate.
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="closeDialog()" class="px-4 py-2 rounded-xl border border-zinc-200 font-medium cursor-pointer">Cancel</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold cursor-pointer">${isAdminDirect ? 'Apply Correction & Update Payroll' : 'Send Correction Request'}</button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function applyLeaveCorrectionToRecord(lv, newStartDate, newEndDate, newDays, reason) {
+      const emp = getEmployee(lv.empId);
+      const oldDays = Number(lv.days) || 0;
+      const oldExcess = Number(lv.excessDays) || 0;
+      const oldQuotaUsed = Math.max(0, oldDays - oldExcess);
+
+      if (newDays === 0) {
+        if (emp && emp.leaveBalances && emp.leaveBalances[lv.type] !== undefined) {
+          emp.leaveBalances[lv.type] += oldQuotaUsed;
+          if (lv.type === 'PL' && emp.leaveBalances.PL > 28) emp.leaveBalances.PL = 28;
+        }
+        lv.days = 0;
+        lv.excessDays = 0;
+        lv.status = 'Cancelled';
+        lv.correctedNote = `Corrected: 0d taken (returned early • ${reason})`;
+      } else {
+        const refundedQuota = Math.max(0, oldQuotaUsed - newDays);
+        const newExcessDays = Math.max(0, newDays - oldQuotaUsed);
+        if (emp && emp.leaveBalances && emp.leaveBalances[lv.type] !== undefined && refundedQuota > 0) {
+          emp.leaveBalances[lv.type] += refundedQuota;
+          if (lv.type === 'PL' && emp.leaveBalances.PL > 28) emp.leaveBalances.PL = 28;
+        }
+        lv.startDate = newStartDate;
+        lv.endDate = newEndDate;
+        lv.days = newDays;
+        lv.excessDays = newExcessDays;
+        lv.correctedNote = `Corrected from ${oldDays}d → ${newDays}d (${reason})`;
+      }
+    }
+
+    function submitLeaveCorrection(e, leaveId, isAdminDirect) {
+      e.preventDefault();
+      const lv = state.leaves.find(l => l.id === leaveId);
+      if (!lv) return;
+      const isZero = document.getElementById('lv-corr-zero')?.checked || false;
+      const newStartDate = document.getElementById('lv-corr-start').value;
+      const newEndDate = document.getElementById('lv-corr-end').value;
+      const reason = document.getElementById('lv-corr-reason').value.trim();
+      const newDays = isZero ? 0 : computeInclusiveDays(newStartDate, newEndDate);
+
+      if (!isZero && newDays <= 0) {
+        showToast('Invalid corrected date range', 'error');
+        return;
+      }
+
+      if (isAdminDirect) {
+        applyLeaveCorrectionToRecord(lv, newStartDate, newEndDate, newDays, reason);
+        saveState();
+        closeDialog();
+        renderSidebar();
+        renderMainView();
+        showToast('Leave corrected & Payroll recalculated automatically!');
+      } else {
+        state.leaveCorrections = state.leaveCorrections || [];
+        state.leaveCorrections.unshift({
+          id: 'LVC-' + Date.now(),
+          leaveId: lv.id,
+          empId: lv.empId,
+          oldStartDate: lv.startDate,
+          oldEndDate: lv.endDate,
+          oldDays: lv.days,
+          newStartDate: isZero ? lv.startDate : newStartDate,
+          newEndDate: isZero ? lv.startDate : newEndDate,
+          newDays,
+          reason,
+          status: 'Pending'
+        });
+        saveState();
+        closeDialog();
+        renderMainView();
+        showToast('Leave correction request sent to Admin');
+      }
+    }
+
+    function handleLeaveCorrectionAction(corrId, decision) {
+      const c = (state.leaveCorrections || []).find(x => x.id === corrId);
+      if (!c || c.status !== 'Pending') return;
+      c.status = decision;
+      if (decision === 'Approved') {
+        const lv = state.leaves.find(l => l.id === c.leaveId);
+        if (lv) {
+          applyLeaveCorrectionToRecord(lv, c.newStartDate, c.newEndDate, c.newDays, c.reason);
+        }
+        showToast('Leave correction approved — leave balance & payroll updated!');
+      } else {
+        showToast('Leave correction request declined', 'warning');
+      }
+      saveState();
+      renderSidebar();
+      renderMainView();
+    }
+
+    function openEmployeeDrawer(empId) {
+      const emp = getEmployee(empId);
+      if (!emp) return;
+      const { balances, cycle } = getEffectiveLeaveBalances(emp);
+      const docs = emp.idDocuments || [];
+      openModal(`
+        <div class="px-6 py-4 border-b border-zinc-200 flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-zinc-900">${emp.name}</h3>
+            <p class="text-[11px] text-zinc-500 font-mono">${emp.id} • ${emp.role}</p>
+          </div>
+          <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-zinc-100 text-zinc-500 cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
+          <div class="grid grid-cols-2 gap-3 bg-zinc-50 p-4 rounded-xl border border-zinc-200/70">
+            <div><span class="text-zinc-400">Status:</span> <b>${emp.status}</b></div>
+            <div><span class="text-zinc-400">Joining Date:</span> <b class="font-mono">${emp.joinDate}</b></div>
+            <div><span class="text-zinc-400">Email:</span> <b>${emp.email || 'Not provided'}</b></div>
+            <div><span class="text-zinc-400">Phone:</span> <b>${emp.phone || '—'}</b></div>
+            <div><span class="text-zinc-400">Monthly Payable:</span> <b class="font-mono">${formatINR(emp.monthlySalary)}</b></div>
+            <div><span class="text-zinc-400">Portal PIN:</span> <b class="font-mono">${emp.pin || '1234'}</b></div>
+          </div>
+
+          <div>
+            <h4 class="font-semibold text-zinc-800 mb-2">Identification Documents / IDs</h4>
+            ${docs.length === 0 ? `<p class="text-zinc-400">No IDs attached.</p>` : `
+              <div class="space-y-1.5">
+                ${docs.map(d => `
+                  <div class="px-3 py-2 rounded-xl border border-zinc-200 flex justify-between">
+                    <span class="font-medium text-zinc-600">${d.type}</span>
+                    <span class="font-mono font-semibold text-zinc-900">${d.detail}</span>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <div>
+            <h4 class="font-semibold text-zinc-800 mb-2">Leave Cycle (${cycle.cycleStart} → ${cycle.cycleEnd})</h4>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="p-3 rounded-xl border border-zinc-200 text-center">
+                <div class="text-zinc-400 text-[10px]">Casual (CL)</div>
+                <div class="text-base font-bold font-mono mt-0.5">${balances.CL}</div>
+              </div>
+              <div class="p-3 rounded-xl border border-zinc-200 text-center">
+                <div class="text-zinc-400 text-[10px]">Sick (SL • 50%)</div>
+                <div class="text-base font-bold font-mono mt-0.5">${balances.SL}</div>
+              </div>
+              <div class="p-3 rounded-xl border border-zinc-200 text-center">
+                <div class="text-zinc-400 text-[10px]">Privilege (PL)</div>
+                <div class="text-base font-bold font-mono mt-0.5">${balances.PL}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="px-6 py-3.5 border-t border-zinc-200 flex justify-between">
+          <button onclick="closeModal(); confirmDeleteEmployee('${emp.id}')" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-medium cursor-pointer">Delete Employee</button>
+          <div class="space-x-2">
+            <button onclick="openEmployeeModal('${emp.id}')" class="px-4 py-1.5 rounded-xl bg-zinc-900 text-white font-medium cursor-pointer">Edit Profile</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function confirmDeleteEmployee(empId) {
+      const emp = getEmployee(empId);
+      if (!emp) return;
+      openDialog(`
+        <div class="p-6 space-y-4 text-xs">
+          <h3 class="text-base font-bold text-zinc-900">Delete ${emp.name}?</h3>
+          <p class="text-zinc-500">This will permanently remove <b>${emp.name} (${emp.id})</b> from the directory, attendance logs, and payroll register.</p>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeDialog()" class="px-4 py-2 rounded-xl border border-zinc-200 font-medium cursor-pointer">Cancel</button>
+            <button onclick="deleteEmployeeNow('${emp.id}')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer">Yes, Delete</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function deleteEmployeeNow(empId) {
+      state.employees = state.employees.filter(e => e.id !== empId);
+      state.attendanceRecords = (state.attendanceRecords || []).filter(r => r.empId !== empId);
+      state.attendanceToday = (state.attendanceToday || []).filter(r => r.empId !== empId);
+      state.leaves = state.leaves.filter(l => l.empId !== empId);
+      state.resignations = (state.resignations || []).filter(r => r.empId !== empId);
+      delete state.payrollStatus[empId];
+      saveState();
+      populateEmployeeLoginDropdown();
+      closeDialog();
+      renderMainView();
+      showToast('Employee removed from workspace', 'warning');
+    }
+
+    // =========================================================================
+    // 6B. RESIGNATION & 1-MONTH NOTICE PERIOD WORKFLOW
+    // =========================================================================
+    function addOneMonthNoticeDate(resignDateStr) {
+      const d = new Date((resignDateStr || '2026-12-02') + 'T00:00:00');
+      const targetMonth = d.getMonth() + 1;
+      d.setMonth(targetMonth);
+      return d.toISOString().split('T')[0];
+    }
+
+    function renderAdminResignationsView() {
+      const list = state.resignations || [];
+      return `
+        <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card overflow-hidden">
+          <div class="px-5 py-4 border-b border-zinc-200/80 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-semibold text-zinc-900">Employee Resignations & 1-Month Notice Period</h3>
+              <p class="text-[11px] text-zinc-500">Review resignation requests, approve notice periods, and verify Last Working Day (LWD)</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-zinc-200/80 bg-zinc-50/70 text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+                  <th class="py-3 px-4">Employee</th>
+                  <th class="py-3 px-4">Resignation Date</th>
+                  <th class="py-3 px-4">1-Month Notice LWD</th>
+                  <th class="py-3 px-4">Reason</th>
+                  <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-4 text-right">Employer Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-100 text-xs">
+                ${list.length === 0 ? `
+                  <tr><td colspan="6" class="py-12 text-center text-zinc-400">No resignation requests submitted.</td></tr>
+                ` : list.map(res => {
+                  const emp = getEmployee(res.empId);
+                  return `
+                    <tr>
+                      <td class="py-3 px-4">
+                        <div class="font-semibold text-zinc-900">${emp ? emp.name : res.empId}</div>
+                        <div class="text-[10px] text-zinc-400 font-mono">${res.empId} • ${emp ? emp.role : ''}</div>
+                      </td>
+                      <td class="py-3 px-4 font-mono text-[11px]">${res.resignationDate}</td>
+                      <td class="py-3 px-4">
+                        <input type="date" value="${res.lastWorkingDay}" ${res.status !== 'Pending' ? 'disabled' : ''} onchange="updateResignationLWD('${res.id}', this.value)" class="px-2.5 py-1 rounded-lg border border-zinc-200 font-mono text-[11px] bg-white" />
+                      </td>
+                      <td class="py-3 px-4 text-zinc-600 max-w-xs">${res.reason || '—'}</td>
+                      <td class="py-3 px-4">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${res.status === 'Approved' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : res.status === 'Rejected' ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">${res.status}</span>
+                      </td>
+                      <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                        ${res.status === 'Pending' ? `
+                          <button onclick="handleResignationAction('${res.id}', 'Approved')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium cursor-pointer">Approve Notice</button>
+                          <button onclick="handleResignationAction('${res.id}', 'Rejected')" class="px-3 py-1 rounded-lg border border-zinc-200 hover:bg-rose-50 hover:text-rose-600 text-zinc-700 font-medium cursor-pointer">Decline</button>
+                        ` : `<span class="text-[11px] text-zinc-400">${res.status === 'Approved' ? 'Notice Active' : 'Closed'}</span>`}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateResignationLWD(resId, newDate) {
+      const res = (state.resignations || []).find(r => r.id === resId);
+      if (!res || !newDate) return;
+      res.lastWorkingDay = newDate;
+      saveState();
+      showToast(`Updated Last Working Day to ${newDate}`);
+    }
+
+    function handleResignationAction(resId, decision) {
+      const res = (state.resignations || []).find(r => r.id === resId);
+      if (!res || res.status !== 'Pending') return;
+      res.status = decision;
+      res.reviewedAt = state.attendanceSelectedDate || '2026-12-02';
+      const emp = getEmployee(res.empId);
+      if (decision === 'Approved' && emp) {
+        emp.status = 'Notice Period';
+        emp.resignationDate = res.resignationDate;
+        emp.lastWorkingDay = res.lastWorkingDay;
+      }
+      saveState();
+      renderSidebar();
+      renderMainView();
+      showToast(decision === 'Approved' ? `Resignation approved — 1-month notice active till ${res.lastWorkingDay}` : 'Resignation request declined', decision === 'Approved' ? 'success' : 'warning');
+    }
+
+    function renderEmployeePortalResignation() {
+      const emp = getEmployee(state.auth.currentUserId);
+      if (!emp) return '';
+      const myResignations = (state.resignations || []).filter(r => r.empId === emp.id);
+      const activeOrPending = myResignations.find(r => r.status === 'Pending' || r.status === 'Approved');
+      const defaultResignDate = state.attendanceSelectedDate || '2026-12-02';
+      const defaultLWD = addOneMonthNoticeDate(defaultResignDate);
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 text-xs">
+          <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card p-5 space-y-4">
+            <div>
+              <h3 class="text-sm font-bold text-zinc-900">Submit Resignation</h3>
+              <p class="text-[11px] text-zinc-500 mt-0.5">Standard company policy requires a <b>1-month notice period</b> from the date of resignation.</p>
+            </div>
+            ${activeOrPending ? `
+              <div class="p-4 rounded-xl bg-amber-50/80 border border-amber-200 space-y-1.5">
+                <div class="font-semibold text-amber-900">Resignation ${activeOrPending.status}</div>
+                <div class="text-amber-800">Submitted on: <b class="font-mono">${activeOrPending.resignationDate}</b></div>
+                <div class="text-amber-800">1-Month Notice Ends (LWD): <b class="font-mono">${activeOrPending.lastWorkingDay}</b></div>
+                ${activeOrPending.status === 'Pending' ? `
+                  <button onclick="withdrawEmployeeResignation('${activeOrPending.id}')" class="mt-2 px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 font-semibold cursor-pointer">Withdraw Request</button>
+                ` : ''}
+              </div>
+            ` : `
+              <form onsubmit="submitEmployeeResignation(event, '${emp.id}')" class="space-y-3">
+                <div>
+                  <label class="block font-medium text-zinc-700 mb-1">Resignation Date *</label>
+                  <input id="emp-resign-date" type="date" required value="${defaultResignDate}" oninput="document.getElementById('emp-resign-lwd').value = addOneMonthNoticeDate(this.value)" class="w-full px-3 py-2 rounded-xl border border-zinc-200 font-mono" />
+                </div>
+                <div>
+                  <label class="block font-medium text-zinc-700 mb-1">Last Working Day (1-Month Notice)</label>
+                  <input id="emp-resign-lwd" type="date" readonly value="${defaultLWD}" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-600 font-mono" />
+                </div>
+                <div>
+                  <label class="block font-medium text-zinc-700 mb-1">Reason for Resignation *</label>
+                  <textarea id="emp-resign-reason" rows="3" required placeholder="Please share your reason for leaving..." class="w-full px-3 py-2 rounded-xl border border-zinc-200"></textarea>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer">Submit Resignation</button>
+              </form>
+            `}
+          </div>
+
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-zinc-200/80 shadow-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-zinc-200/80">
+              <h3 class="text-sm font-bold text-zinc-900">Resignation & Notice Period Status</h3>
+            </div>
+            ${myResignations.length === 0 ? `
+              <div class="p-10 text-center text-zinc-400">No resignation requests submitted.</div>
+            ` : `
+              <div class="divide-y divide-zinc-100">
+                ${myResignations.map(r => `
+                  <div class="px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div class="font-semibold text-zinc-900">Resigned: <span class="font-mono">${r.resignationDate}</span> → Last Working Day: <span class="font-mono">${r.lastWorkingDay}</span></div>
+                      <div class="text-zinc-500 mt-0.5">1-Month Notice Period • ${r.reason}</div>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${r.status === 'Approved' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : r.status === 'Rejected' ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">${r.status}</span>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function submitEmployeeResignation(e, empId) {
+      e.preventDefault();
+      const resignationDate = document.getElementById('emp-resign-date').value;
+      const lastWorkingDay = addOneMonthNoticeDate(resignationDate);
+      const reason = document.getElementById('emp-resign-reason').value.trim();
+      state.resignations.unshift({
+        id: 'RES-' + (101 + (state.resignations || []).length),
+        empId,
+        resignationDate,
+        lastWorkingDay,
+        noticeMonths: 1,
+        reason,
+        status: 'Pending'
+      });
+      saveState();
+      renderMainView();
+      showToast('Resignation submitted for employer approval (1-month notice period)');
+    }
+
+    function withdrawEmployeeResignation(resId) {
+      state.resignations = (state.resignations || []).filter(r => r.id !== resId);
+      saveState();
+      renderMainView();
+      showToast('Pending resignation request withdrawn', 'warning');
+    }
+
+    // =========================================================================
+    // 7. MODULE 3: ATTENDANCE MANAGEMENT (DAILY, CALENDAR & CORRECTIONS)
+    // =========================================================================
+    function renderAttendanceView() {
+      const sub = state.attendanceSubTab || 'daily';
+      const dateStr = state.attendanceSelectedDate || '2026-12-02';
+      const pendingCorrs = (state.attendanceCorrections || []).filter(c => c.status === 'Pending');
+
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex p-1 rounded-xl bg-zinc-200/70 text-xs font-medium">
+            <button onclick="state.attendanceSubTab = 'daily'; renderMainView()" class="px-3.5 py-1.5 rounded-lg cursor-pointer ${sub === 'daily' ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-600'}">Daily Sheet & History</button>
+            <button onclick="state.attendanceSubTab = 'calendar'; renderMainView()" class="px-3.5 py-1.5 rounded-lg cursor-pointer ${sub === 'calendar' ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-600'}">Monthly Calendar</button>
+            <button onclick="state.attendanceSubTab = 'corrections'; renderMainView()" class="px-3.5 py-1.5 rounded-lg cursor-pointer ${sub === 'corrections' ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-600'}">Corrections (${pendingCorrs.length})</button>
+          </div>
+          ${sub === 'daily' ? `
+            <div class="flex items-center gap-2 text-xs">
+              <label class="text-zinc-500 font-medium">Date:</label>
+              <input type="date" min="2026-12-02" value="${dateStr}" onchange="state.attendanceSelectedDate = this.value || '2026-12-02'; saveState(); renderMainView()" class="px-3 py-1.5 rounded-xl border border-zinc-200 bg-white font-mono" />
+              <button onclick="markAllPresent()" class="px-3.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-medium cursor-pointer">Mark All Present</button>
+            </div>
+          ` : ''}
+        </div>
+
+        ${sub === 'daily' ? renderAttendanceDailyTable(dateStr) : sub === 'calendar' ? renderAdminAttendanceCalendar() : renderAttendanceCorrectionsPanel()}
+      `;
+    }
+
+    function renderAttendanceDailyTable(dateStr) {
+      return `
+        <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card overflow-hidden">
+          <div class="px-5 py-4 border-b border-zinc-200/80 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-semibold text-zinc-900">Attendance Log — ${dateStr}</h3>
+              <p class="text-[11px] text-zinc-500">Late check-ins & early departures are flagged for review with zero automatic salary deduction</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-zinc-200/80 bg-zinc-50/70 text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+                  <th class="py-3 px-4">Employee</th>
+                  <th class="py-3 px-4">Check In</th>
+                  <th class="py-3 px-4">Check Out</th>
+                  <th class="py-3 px-4">Break (Mins)</th>
+                  <th class="py-3 px-4">Net Hours</th>
+                  <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-4">Remarks</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-100 text-xs">
+                ${state.employees.length === 0 ? `
+                  <tr><td colspan="7" class="py-12 text-center text-zinc-400">No employees onboarded yet.</td></tr>
+                ` : state.employees.map(emp => {
+                  const computed = getDayComputedStatus(emp.id, dateStr);
+                  const rec = getAttendanceRecordForDate(emp.id, dateStr) || { checkIn: '-', checkOut: '-', breakMinutes: 0, status: computed.status, note: computed.label };
+                  const netHours = calculateWorkingHours(rec.checkIn, rec.checkOut, rec.breakMinutes);
+                  return `
+                    <tr>
+                      <td class="py-3 px-4">
+                        <div class="font-semibold text-zinc-900">${emp.name}</div>
+                        <div class="text-[10px] text-zinc-400 font-mono">${emp.id} • ${emp.status}</div>
+                      </td>
+                      <td class="py-3 px-4">
+                        <input type="time" value="${rec.checkIn !== '-' ? rec.checkIn : ''}" onchange="updateAttendanceField('${emp.id}', '${dateStr}', 'checkIn', this.value)" class="px-2 py-1 rounded-lg border border-zinc-200 font-mono text-xs" />
+                      </td>
+                      <td class="py-3 px-4">
+                        <input type="time" value="${rec.checkOut !== '-' ? rec.checkOut : ''}" onchange="updateAttendanceField('${emp.id}', '${dateStr}', 'checkOut', this.value)" class="px-2 py-1 rounded-lg border border-zinc-200 font-mono text-xs" />
+                      </td>
+                      <td class="py-3 px-4">
+                        <input type="number" min="0" max="240" value="${rec.breakMinutes || 0}" onchange="updateAttendanceField('${emp.id}', '${dateStr}', 'breakMinutes', this.value)" class="w-16 px-2 py-1 rounded-lg border border-zinc-200 font-mono text-xs" />
+                      </td>
+                      <td class="py-3 px-4 font-mono font-medium">${netHours}</td>
+                      <td class="py-3 px-4">
+                        <select onchange="updateAttendanceStatus('${emp.id}', this.value, '${dateStr}')" class="px-2.5 py-1 rounded-lg border border-zinc-200 bg-white text-xs font-medium">
+                          ${['Present', 'Late', 'Half Day', 'Absent', 'On Leave'].map(st => `<option value="${st}" ${computed.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                        </select>
+                      </td>
+                      <td class="py-3 px-4 text-[11px] text-zinc-500">${rec.note || computed.label}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminAttendanceCalendar() {
+      if (state.employees.length === 0) {
+        return `<div class="bg-white p-10 rounded-2xl border border-zinc-200 text-center text-xs text-zinc-400">Add employees first to inspect monthly attendance calendars.</div>`;
+      }
+      if (!state.attendanceCalendarEmpId || !getEmployee(state.attendanceCalendarEmpId)) {
+        state.attendanceCalendarEmpId = state.employees[0].id;
+      }
+      const empId = state.attendanceCalendarEmpId;
+      const year = state.attendanceCalendarYear || 2026;
+      const month = state.attendanceCalendarMonth ?? 11;
+      return `
+        <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <select onchange="state.attendanceCalendarEmpId = this.value; renderMainView()" class="px-3 py-1.5 rounded-xl border border-zinc-200 bg-white text-xs font-medium">
+              ${state.employees.map(e => `<option value="${e.id}" ${e.id === empId ? 'selected' : ''}>${e.name} (${e.id})</option>`).join('')}
+            </select>
+            <div class="flex items-center gap-2 text-xs">
+              <button onclick="shiftAttCalMonth(-1)" class="p-1.5 rounded-lg border border-zinc-200 hover:bg-zinc-50 cursor-pointer"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+              <span class="font-semibold px-2">${new Date(year, month, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' })}</span>
+              <button onclick="shiftAttCalMonth(1)" class="p-1.5 rounded-lg border border-zinc-200 hover:bg-zinc-50 cursor-pointer"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+            </div>
+          </div>
+          ${buildAttendanceMonthGrid(empId, year, month)}
+        </div>
+      `;
+    }
+
+    function shiftAttCalMonth(delta) {
+      let y = state.attendanceCalendarYear || 2026;
+      let m = (state.attendanceCalendarMonth ?? 11) + delta;
+      if (m < 0) { m = 11; y--; }
+      if (m > 11) { m = 0; y++; }
+      state.attendanceCalendarYear = y;
+      state.attendanceCalendarMonth = m;
+      renderMainView();
+    }
+
+    function buildAttendanceMonthGrid(empId, year, month) {
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const headers = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      let cells = '';
+      for (let i = 0; i < firstDay; i++) cells += `<div class="p-2 rounded-xl bg-zinc-50/50"></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const info = getDayComputedStatus(empId, dateStr);
+        cells += `
+          <div class="p-2.5 rounded-xl border ${info.badge} min-h-[68px] flex flex-col justify-between">
+            <div class="text-[11px] font-bold font-mono">${d}</div>
+            <div class="text-[10px] font-medium truncate">${info.label}</div>
+          </div>
+        `;
+      }
+      return `
+        <div class="grid grid-cols-7 gap-2 text-center text-[11px] font-semibold text-zinc-400">
+          ${headers.map(h => `<div>${h}</div>`).join('')}
+        </div>
+        <div class="grid grid-cols-7 gap-2">${cells}</div>
+      `;
+    }
+
+    function renderAttendanceCorrectionsPanel() {
+      const list = state.attendanceCorrections || [];
+      return `
+        <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card overflow-hidden">
+          <div class="px-5 py-4 border-b border-zinc-200/80">
+            <h3 class="text-sm font-semibold text-zinc-900">Attendance Regularization Requests</h3>
+          </div>
+          ${list.length === 0 ? `<div class="p-10 text-center text-xs text-zinc-400">No attendance correction requests submitted yet.</div>` : `
+            <div class="divide-y divide-zinc-100 text-xs">
+              ${list.map(c => {
+                const emp = getEmployee(c.empId);
+                return `
+                  <div class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div class="font-semibold text-zinc-900">${emp ? emp.name : c.empId} • <span class="font-mono">${c.date}</span></div>
+                      <div class="text-zinc-500 mt-0.5">Requested: <b>${c.requestedCheckIn} – ${c.requestedCheckOut}</b> (Break: ${c.requestedBreakMinutes || 0}m) • ${c.reason}</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      ${c.status === 'Pending' ? `
+                        <button onclick="handleCorrectionAction('${c.id}', 'Approved')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-medium cursor-pointer">Approve</button>
+                        <button onclick="handleCorrectionAction('${c.id}', 'Rejected')" class="px-3 py-1.5 rounded-lg border border-zinc-200 text-zinc-700 font-medium cursor-pointer">Decline</button>
+                      ` : `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${c.status === 'Approved' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${c.status}</span>`}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. MODULE 4: LEAVE MANAGEMENT (CL, SL & PL RULES)
+    // =========================================================================
+    function renderLeavesView() {
+      return `
+        <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card overflow-hidden">
+          <div class="px-5 py-4 border-b border-zinc-200/80 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-semibold text-zinc-900">Leave Applications & Policy Workflows</h3>
+              <p class="text-[11px] text-zinc-500">CL: 10/yr (Full pay, max 3 consecutive days unless Special Request) • SL: 14/yr (Half pay 50%) • PL: Unlocks after 1 yr, 10-day advance notice, max 28d accumulation</p>
+            </div>
+            <button onclick="openLeaveModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium cursor-pointer">
+              <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i> Log Leave
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-zinc-200/80 bg-zinc-50/70 text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+                  <th class="py-3 px-4">Employee</th>
+                  <th class="py-3 px-4">Type & Pay Rule</th>
+                  <th class="py-3 px-4">Dates & Days</th>
+                  <th class="py-3 px-4">Reason</th>
+                  <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-100 text-xs">
+                ${state.leaves.length === 0 ? `
+                  <tr><td colspan="6" class="py-12 text-center text-zinc-400">No leave requests recorded yet.</td></tr>
+                ` : state.leaves.map(lv => {
+                  const emp = getEmployee(lv.empId);
+                  return `
+                    <tr>
+                      <td class="py-3 px-4 font-semibold text-zinc-900">${emp ? emp.name : lv.empId}</td>
+                      <td class="py-3 px-4">
+                        <span class="px-2 py-0.5 rounded-md bg-zinc-100 font-semibold">${lv.type}</span>
+                        <span class="ml-1 text-[11px] text-zinc-500">${lv.type === 'SL' ? 'Half Pay (50%)' : 'Full Pay'}</span>
+                        ${lv.isSpecialRequest ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-semibold">Special Request</span>` : ''}
+                      </td>
+                      <td class="py-3 px-4 font-mono text-[11px]">${lv.startDate} → ${lv.endDate} (<b>${lv.days}d</b>)</td>
+                      <td class="py-3 px-4 text-zinc-600 max-w-xs truncate">${lv.reason || '—'}</td>
+                      <td class="py-3 px-4">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${lv.status === 'Approved' ? 'bg-emerald-50 text-emerald-700' : lv.status === 'Rejected' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'}">${lv.status}</span>
+                      </td>
+                      <td class="py-3 px-4 text-right space-x-1">
+                        ${lv.status === 'Pending' ? `
+                          <button onclick="handleLeaveAction('${lv.id}', 'Approved')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-medium cursor-pointer">Approve</button>
+                          <button onclick="handleLeaveAction('${lv.id}', 'Rejected')" class="px-2.5 py-1 rounded-lg border border-zinc-200 text-zinc-700 font-medium cursor-pointer">Decline</button>
+                        ` : '<span class="text-zinc-400">—</span>'}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function openLeaveModal() {
+      if (state.employees.length === 0) {
+        showToast('Add an employee first before logging leave', 'warning');
+        return;
+      }
+      openModal(`
+        <div class="px-6 py-4 border-b border-zinc-200 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-zinc-900">Apply / Log Employee Leave</h3>
+          <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-zinc-100 text-zinc-500 cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form onsubmit="submitAdminLeave(event)" class="p-6 space-y-4 text-xs">
+          <div>
+            <label class="block font-medium text-zinc-700 mb-1">Employee *</label>
+            <select id="adm-lv-emp" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white">
+              ${state.employees.map(e => `<option value="${e.id}">${e.name} (${e.id})</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-zinc-700 mb-1">Leave Type *</label>
+            <select id="adm-lv-type" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white">
+              <option value="CL">Casual Leave (CL — Full Pay, Max 3 consecutive days)</option>
+              <option value="SL">Sick Leave (SL — Half Pay 50%)</option>
+              <option value="PL">Privilege Leave (PL — Unlocks after 1 yr, 10d advance notice)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-medium text-zinc-700 mb-1">Start Date *</label>
+              <input id="adm-lv-start" type="date" required value="${state.attendanceSelectedDate || '2026-12-02'}" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+            </div>
+            <div>
+              <label class="block font-medium text-zinc-700 mb-1">End Date *</label>
+              <input id="adm-lv-end" type="date" required value="${state.attendanceSelectedDate || '2026-12-02'}" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-zinc-700 cursor-pointer">
+            <input id="adm-lv-special" type="checkbox" class="rounded border-zinc-300" />
+            <span>Special Leave Request (required if CL exceeds 3 consecutive days)</span>
+          </label>
+          <div>
+            <label class="block font-medium text-zinc-700 mb-1">Reason *</label>
+            <textarea id="adm-lv-reason" rows="2" required placeholder="Reason for leave..." class="w-full px-3 py-2 rounded-xl border border-zinc-200"></textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-zinc-200 font-medium cursor-pointer">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-zinc-900 text-white font-semibold cursor-pointer">Submit Leave</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitAdminLeave(e) {
+      e.preventDefault();
+      const empId = document.getElementById('adm-lv-emp').value;
+      const emp = getEmployee(empId);
+      if (!emp) return;
+      const type = document.getElementById('adm-lv-type').value;
+      const startDate = document.getElementById('adm-lv-start').value;
+      const endDate = document.getElementById('adm-lv-end').value;
+      const reason = document.getElementById('adm-lv-reason').value.trim();
+      const isSpecialRequest = document.getElementById('adm-lv-special')?.checked || false;
+
+      const { balances, cycle } = getEffectiveLeaveBalances(emp);
+      if ((type === 'CL' || type === 'SL') && (startDate < cycle.cycleStart || endDate > cycle.cycleEnd)) {
+        showToast(`Leave dates must be within current year cycle (${cycle.cycleStart} to ${cycle.cycleEnd})`, 'error');
+        return;
+      }
+      if (type === 'PL') {
+        if (!isEligibleForPrivilegeLeave(emp)) {
+          showToast(`Privilege Leave unlocks after 1 year (${getPrivilegeEligibilityDate(emp)})`, 'error');
+          return;
+        }
+        if (getAdvanceNoticeDays(startDate) < 10) {
+          showToast('Privilege Leave must be applied at least 10 days in advance', 'error');
+          return;
+        }
+      }
+      const days = computeInclusiveDays(startDate, endDate);
+      if (days <= 0) {
+        showToast('Invalid date range', 'error');
+        return;
+      }
+      if (type === 'CL' && days > 3 && !isSpecialRequest) {
+        showToast('Casual Leave cannot exceed 3 consecutive days unless submitted as a Special Leave Request', 'error');
+        return;
+      }
+      const availableQuota = balances[type] !== undefined ? balances[type] : 0;
+      const excessDays = Math.max(0, days - availableQuota);
+      state.leaves.unshift({
+        id: 'LV-' + (101 + state.leaves.length),
+        empId,
+        type,
+        startDate,
+        endDate,
+        days,
+        excessDays,
+        reason,
+        isSpecialRequest: type === 'CL' && days > 3 ? isSpecialRequest : false,
+        payType: type === 'SL' ? 'Half Pay' : (excessDays > 0 ? 'Partial Unpaid (Excess)' : 'Full Pay'),
+        status: 'Pending'
+      });
+      saveState();
+      closeModal();
+      renderMainView();
+      showToast(excessDays > 0 ? `Leave submitted (${excessDays} excess day(s) will be deducted in Payroll)` : 'Leave request submitted');
+    }
+
+    // =========================================================================
+    // 9. MODULE 5: PAYROLL & SALARY SLIPS
+    // =========================================================================
+    function renderPayrollView() {
+      const monthDays = getDaysInPayrollMonth(state.payrollMonth);
+      const totalNet = state.employees.reduce((s, e) => s + calculateEmployeePayroll(e).netPay, 0);
+
+      return `
+        <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card overflow-hidden">
+          <div class="px-5 py-4 border-b border-zinc-200/80 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-semibold text-zinc-900">Payroll Register — ${formatPayrollMonthLabel(state.payrollMonth)} (${monthDays} Calendar Days)</h3>
+              <p class="text-[11px] text-zinc-500">Auto-connected to Leaves (SL at 50% pay + unapproved/excess leaves) + manual days cut • Total Net Payout: <b class="text-zinc-900 font-mono">${formatINR(totalNet)}</b></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <input type="month" min="2026-12" value="${state.payrollMonth}" onchange="state.payrollMonth = this.value || '2026-12'; saveState(); renderMainView()" class="px-3 py-1.5 rounded-xl border border-zinc-200 font-mono" />
+              <button onclick="disburseAllPayroll()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium cursor-pointer">Mark All Paid</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-zinc-200/80 bg-zinc-50/70 text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+                  <th class="py-3 px-4">Employee</th>
+                  <th class="py-3 px-4">Monthly Payable</th>
+                  <th class="py-3 px-4">Bonus (₹)</th>
+                  <th class="py-3 px-4">Leave Deductions (Auto)</th>
+                  <th class="py-3 px-4">Extra Days to Cut</th>
+                  <th class="py-3 px-4">Deduction (₹)</th>
+                  <th class="py-3 px-4">Net Pay</th>
+                  <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-4 text-right">Payslip</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-100 text-xs">
+                ${state.employees.length === 0 ? `
+                  <tr><td colspan="9" class="py-12 text-center text-zinc-400">No employees added yet.</td></tr>
+                ` : state.employees.map(emp => {
+                  const p = calculateEmployeePayroll(emp);
+                  const lb = p.leaveBreakdown;
+                  const lateNotes = (state.attendanceRecords || [])
+                    .filter(r => r.empId === emp.id && r.date.startsWith(state.payrollMonth) && r.note && (r.note.includes('Late') || r.note.includes('Early')))
+                    .map(r => `${r.date.slice(8)}: ${r.note}`)
+                    .slice(0, 2)
+                    .join(' | ');
+
+                  const leaveTags = [];
+                  if (lb.approvedSLDays > 0) leaveTags.push(`SL: ${lb.approvedSLDays}d (50% = ${lb.slHalfPayCutDays}d cut)`);
+                  if (lb.unapprovedLeaveDays > 0) leaveTags.push(`Unapproved: ${lb.unapprovedLeaveDays}d`);
+                  if (lb.excessLeaveDays > 0) leaveTags.push(`Excess Quota: ${lb.excessLeaveDays}d`);
+
+                  return `
+                    <tr>
+                      <td class="py-3 px-4">
+                        <div class="font-semibold text-zinc-900">${emp.name}</div>
+                        <div class="text-[10px] text-zinc-400 font-mono">${emp.id} • ${formatINR(p.perDayRate)}/day</div>
+                        ${lateNotes ? `<div class="text-[10px] text-amber-700 mt-0.5">${lateNotes}</div>` : ''}
+                      </td>
+                      <td class="py-3 px-4 font-mono font-medium">${formatINR(p.grossMonthly)}</td>
+                      <td class="py-3 px-4">
+                        <input type="number" min="0" step="500" value="${emp.bonus || 0}" onchange="updateEmployeeBonus('${emp.id}', this.value)" class="w-24 px-2 py-1 rounded-lg border border-zinc-200 font-mono text-xs" />
+                      </td>
+                      <td class="py-3 px-4">
+                        ${leaveTags.length === 0
+                          ? `<span class="text-[11px] text-zinc-400 font-mono">0 days</span>`
+                          : `<div class="space-y-0.5">
+                              <div class="font-mono font-semibold text-amber-800">${lb.autoLeaveCutDays} day(s)</div>
+                              ${leaveTags.map(t => `<div class="text-[10px] text-zinc-500">${t}</div>`).join('')}
+                            </div>`
+                        }
+                      </td>
+                      <td class="py-3 px-4">
+                        <input type="number" min="0" max="${monthDays}" step="0.5" value="${emp.manualCutDays || 0}" onchange="updateEmployeeCutDays('${emp.id}', this.value)" class="w-20 px-2 py-1 rounded-lg border border-zinc-200 font-mono text-xs" />
+                      </td>
+                      <td class="py-3 px-4 font-mono text-rose-600 font-medium">-${formatINR(p.lopDeduction)}</td>
+                      <td class="py-3 px-4 font-mono font-bold text-zinc-900">${formatINR(p.netPay)}</td>
+                      <td class="py-3 px-4">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${p.status === 'Paid' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">${p.status}</span>
+                      </td>
+                      <td class="py-3 px-4 text-right space-x-1">
+                        <button onclick="openPayslipModal('${emp.id}')" class="px-2.5 py-1 rounded-lg border border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium cursor-pointer">Slip</button>
+                        ${p.status !== 'Paid' ? `<button onclick="paySingleEmployee('${emp.id}')" class="px-2.5 py-1 rounded-lg bg-zinc-900 text-white font-medium cursor-pointer">Pay</button>` : ''}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. MODULE 6: HOLIDAY CALENDAR
+    // =========================================================================
+    function renderCalendarView() {
+      const year = state.calendarYear || 2026;
+      const month = state.calendarMonth ?? 11;
+      const holidays = getAllHolidaysForYear(year);
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const headers = ['Sun (Off)', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+      let cells = '';
+      for (let i = 0; i < firstDay; i++) cells += `<div class="p-2 rounded-xl bg-zinc-50/50"></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const hol = holidays.find(h => h.date === dateStr);
+        const isSun = new Date(dateStr + 'T00:00:00').getDay() === 0;
+        const cls = hol ? 'bg-indigo-50 border-indigo-200 text-indigo-900' : isSun ? 'bg-zinc-100/80 border-zinc-200 text-zinc-500' : 'bg-white border-zinc-200/80 hover:border-indigo-300';
+        cells += `
+          <div onclick="document.getElementById('custom-holiday-date').value='${dateStr}'" class="p-2.5 rounded-xl border ${cls} min-h-[72px] flex flex-col justify-between cursor-pointer transition">
+            <div class="text-xs font-bold font-mono">${d}</div>
+            <div class="text-[10px] font-medium truncate">${hol ? hol.name : isSun ? 'Weekly Off' : 'Working Day'}</div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-zinc-200/80 shadow-card p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-zinc-900">${new Date(year, month, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' })}</h3>
+              <div class="flex items-center gap-1.5">
+                <button onclick="shiftHolidayMonth(-1)" class="p-1.5 rounded-lg border border-zinc-200 hover:bg-zinc-50 cursor-pointer"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                <button onclick="shiftHolidayMonth(1)" class="p-1.5 rounded-lg border border-zinc-200 hover:bg-zinc-50 cursor-pointer"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+            <div class="grid grid-cols-7 gap-2 text-center text-[11px] font-semibold text-zinc-400">
+              ${headers.map(h => `<div>${h}</div>`).join('')}
+            </div>
+            <div class="grid grid-cols-7 gap-2">${cells}</div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card p-5 space-y-3">
+              <h4 class="text-sm font-semibold text-zinc-900">Mark Custom Studio Holiday</h4>
+              <form onsubmit="addCustomHoliday(event)" class="space-y-2.5 text-xs">
+                <input id="custom-holiday-date" type="date" required value="2026-12-25" class="w-full px-3 py-2 rounded-xl border border-zinc-200 font-mono" />
+                <input id="custom-holiday-name" type="text" required placeholder="Holiday / Event Name" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+                <button type="submit" class="w-full py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold cursor-pointer">Add Holiday</button>
+              </form>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card p-5 space-y-2.5">
+              <h4 class="text-sm font-semibold text-zinc-900">Holidays in ${year}</h4>
+              <div class="space-y-2 text-xs">
+                ${holidays.map(h => `
+                  <div class="p-2.5 rounded-xl bg-zinc-50 border border-zinc-200/70 flex items-center justify-between">
+                    <div>
+                      <div class="font-semibold text-zinc-900">${h.name}</div>
+                      <div class="text-[10px] text-zinc-500 font-mono">${h.date} • ${h.type}</div>
+                    </div>
+                    ${h.mandatory ? `<span class="text-[10px] px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">National</span>` : `
+                      <button onclick="removeCustomHoliday('${h.id}')" class="p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    `}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function shiftHolidayMonth(delta) {
+      let y = state.calendarYear || 2026;
+      let m = (state.calendarMonth ?? 11) + delta;
+      if (m < 0) { m = 11; y--; }
+      if (m > 11) { m = 0; y++; }
+      state.calendarYear = y;
+      state.calendarMonth = m;
+      renderMainView();
+    }
+
+    // =========================================================================
+    // 11. MODULE 7: REPORTS & EXPORTS
+    // =========================================================================
+    function renderReportsView() {
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+          <div class="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-card flex flex-col justify-between space-y-4">
+            <div>
+              <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3"><i data-lucide="users" class="w-4 h-4"></i></div>
+              <h3 class="text-sm font-bold text-zinc-900">Employee Directory Report</h3>
+              <p class="text-zinc-500 mt-1">Export full team profiles, IDs, joining dates, status & current CL/SL/PL balances.</p>
+            </div>
+            <button onclick="exportEmployeesCSV()" class="w-full py-2 rounded-xl bg-zinc-900 text-white font-semibold cursor-pointer">Download Directory CSV</button>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-card flex flex-col justify-between space-y-4">
+            <div>
+              <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3"><i data-lucide="clock" class="w-4 h-4"></i></div>
+              <h3 class="text-sm font-bold text-zinc-900">Attendance & Hours Report</h3>
+              <p class="text-zinc-500 mt-1">Export daily check-ins, check-outs, break minutes, net worked hours & late remarks.</p>
+            </div>
+            <button onclick="exportAttendanceCSV()" class="w-full py-2 rounded-xl bg-zinc-900 text-white font-semibold cursor-pointer">Download Attendance CSV</button>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-card flex flex-col justify-between space-y-4">
+            <div>
+              <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3"><i data-lucide="wallet" class="w-4 h-4"></i></div>
+              <h3 class="text-sm font-bold text-zinc-900">Monthly Payroll Summary</h3>
+              <p class="text-zinc-500 mt-1">Export monthly payable amounts, bonuses, leave & manual deductions, and net payouts.</p>
+            </div>
+            <button onclick="exportPayrollCSV()" class="w-full py-2 rounded-xl bg-zinc-900 text-white font-semibold cursor-pointer">Download Payroll CSV</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 12. MODULE 8: SETTINGS & PASSWORD MANAGEMENT
+    // =========================================================================
+    function renderSettingsView() {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
+          <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card p-6 space-y-4">
+            <h3 class="text-sm font-bold text-zinc-900">Studio Profile, Shift Hours & Leave Quotas</h3>
+            <form onsubmit="saveCompanySettings(event)" class="space-y-3">
+              <div>
+                <label class="block font-medium text-zinc-700 mb-1">Company Name</label>
+                <input id="set-company-name" type="text" required value="${state.company.name}" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+              </div>
+              <div>
+                <label class="block font-medium text-zinc-700 mb-1">Registered Address</label>
+                <input id="set-company-address" type="text" required value="${state.company.address}" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+              </div>
+              <div class="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label class="block font-medium text-zinc-700 mb-1">Shift Start</label>
+                  <input id="set-work-start" type="time" value="${state.company.workStart}" class="w-full px-3 py-2 rounded-xl border border-zinc-200 font-mono" />
+                </div>
+                <div>
+                  <label class="block font-medium text-zinc-700 mb-1">Shift End</label>
+                  <input id="set-work-end" type="time" value="${state.company.workEnd}" class="w-full px-3 py-2 rounded-xl border border-zinc-200 font-mono" />
+                </div>
+                <div>
+                  <label class="block font-medium text-zinc-700 mb-1">Grace (Mins)</label>
+                  <input id="set-grace" type="number" value="${state.company.graceMinutes}" class="w-full px-3 py-2 rounded-xl border border-zinc-200 font-mono" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block font-medium text-zinc-700 mb-1">Annual Casual Leave (CL)</label>
+                  <input id="set-cl" type="number" value="${state.company.leavePolicy.CL}" class="w-full px-3 py-2 rounded-xl border border-zinc-200 font-mono" />
+                </div>
+                <div>
+                  <label class="block font-medium text-zinc-700 mb-1">Annual Sick Leave (SL)</label>
+                  <input id="set-sl" type="number" value="${state.company.leavePolicy.SL}" class="w-full px-3 py-2 rounded-xl border border-zinc-200 font-mono" />
+                </div>
+              </div>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold cursor-pointer">Save Studio Settings</button>
+            </form>
+          </div>
+
+          <div class="space-y-6">
+            <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card p-6 space-y-3">
+              <h3 class="text-sm font-bold text-zinc-900">Admin / Employer Passcode</h3>
+              <form onsubmit="changeAdminPassword(event)" class="space-y-3">
+                <input id="old-admin-pass" type="password" required placeholder="Current Admin Passcode (or Master Password)" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+                <input id="new-admin-pass" type="password" required placeholder="New Admin Passcode" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+                <button type="submit" class="px-4 py-2 rounded-xl bg-zinc-900 text-white font-semibold cursor-pointer">Update Admin Passcode</button>
+              </form>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card p-6 space-y-3">
+              <div>
+                <h3 class="text-sm font-bold text-zinc-900">Employer Master Recovery Password</h3>
+                <p class="text-[11px] text-zinc-500 mt-0.5">Backup master key so you can always log in even if you forget your Admin Passcode.</p>
+              </div>
+              <form onsubmit="changeMasterPassword(event)" class="space-y-3">
+                <input id="old-master-pass" type="password" required placeholder="Current Master Password (default: master@piksel2026)" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+                <input id="new-master-pass" type="password" required placeholder="New Master Recovery Password" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+                <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer">Update Master Password</button>
+              </form>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card p-6 space-y-3">
+              <h3 class="text-sm font-bold text-zinc-900">Reset Employee Portal PIN</h3>
+              <form onsubmit="resetEmployeePinByAdmin(event)" class="space-y-3">
+                <select id="reset-pin-emp-select" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white">
+                  ${state.employees.length === 0 ? `<option value="">No employees yet</option>` : state.employees.map(e => `<option value="${e.id}">${e.name} (${e.id})</option>`).join('')}
+                </select>
+                <input id="reset-pin-new-val" type="text" required placeholder="Enter New PIN / Password" class="w-full px-3 py-2 rounded-xl border border-zinc-200 font-mono" />
+                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-semibold cursor-pointer">Update Employee PIN</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 13. EMPLOYEE SELF-SERVICE PORTAL VIEWS
+    // =========================================================================
+    function renderEmployeePortalHome() {
+      const emp = getEmployee(state.auth.currentUserId);
+      if (!emp) return `<div class="p-8 text-center text-xs text-zinc-500">Employee profile not found.</div>`;
+      const dateStr = state.attendanceSelectedDate || '2026-12-02';
+      const rec = getAttendanceRecordForDate(emp.id, dateStr) || { checkIn: '-', checkOut: '-', breakMinutes: 0, breakStart: null, status: 'Unmarked' };
+      const { balances, cycle } = getEffectiveLeaveBalances(emp);
+      const plUnlocked = isEligibleForPrivilegeLeave(emp);
+
+      return `
+        <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card p-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-zinc-900">Welcome, ${emp.name}</h2>
+            <p class="text-xs text-zinc-500">${emp.role} • ${emp.id} • Active Date: <span class="font-mono">${dateStr}</span></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button onclick="employeeClockAction('${emp.id}', 'in')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer">Clock In</button>
+            <button onclick="employeeToggleBreak('${emp.id}')" class="px-4 py-2 rounded-xl border border-zinc-200 hover:bg-zinc-50 font-semibold cursor-pointer">${rec.breakStart ? 'End Break' : 'Start Break'}</button>
+            <button onclick="employeeClockAction('${emp.id}', 'out')" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold cursor-pointer">Clock Out</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs">
+          <div class="bg-white p-4 rounded-2xl border border-zinc-200/80 shadow-card">
+            <div class="text-zinc-500">Today's Shift</div>
+            <div class="text-sm font-bold font-mono mt-1">${rec.checkIn} → ${rec.checkOut}</div>
+            <div class="text-[11px] text-zinc-400 mt-1">Break: ${rec.breakMinutes || 0}m • Net: ${calculateWorkingHours(rec.checkIn, rec.checkOut, rec.breakMinutes)}</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-zinc-200/80 shadow-card">
+            <div class="text-zinc-500">Casual Leave (CL)</div>
+            <div class="text-xl font-bold font-mono mt-1">${balances.CL} <span class="text-xs font-normal text-zinc-400">days left</span></div>
+            <div class="text-[10px] text-zinc-400 mt-1">Full pay • Lapses ${cycle.cycleEnd}</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-zinc-200/80 shadow-card">
+            <div class="text-zinc-500">Sick Leave (SL)</div>
+            <div class="text-xl font-bold font-mono mt-1">${balances.SL} <span class="text-xs font-normal text-zinc-400">days left</span></div>
+            <div class="text-[10px] text-zinc-400 mt-1">Half pay (50%) • Lapses ${cycle.cycleEnd}</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-zinc-200/80 shadow-card">
+            <div class="text-zinc-500">Privilege Leave (PL)</div>
+            <div class="text-xl font-bold font-mono mt-1">${balances.PL} <span class="text-xs font-normal text-zinc-400">days</span></div>
+            <div class="text-[10px] text-zinc-400 mt-1">${plUnlocked ? 'Full pay • Max 28d cap' : `Unlocks ${getPrivilegeEligibilityDate(emp)}`}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function employeeClockAction(empId, direction) {
+      const dateStr = state.attendanceSelectedDate || '2026-12-02';
+      const now = new Date();
+      const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      let att = getAttendanceRecordForDate(empId, dateStr);
+      if (!att) {
+        att = { id: `ATT-${empId}-${dateStr}`, empId, date: dateStr, checkIn: '-', checkOut: '-', breakMinutes: 0, breakStart: null, status: 'Present', note: '' };
+        state.attendanceRecords.push(att);
+      }
+      if (direction === 'in') {
+        att.checkIn = hhmm;
+        const timing = evaluateShiftTiming(att.checkIn, att.checkOut);
+        att.status = timing.isLate ? 'Late' : 'Present';
+        att.note = timing.timingNote || 'On Time';
+        showToast(`Clocked in at ${hhmm}`);
+      } else {
+        if (att.breakStart) {
+          const diff = Math.max(1, Math.round((Date.now() - att.breakStart) / 60000));
+          att.breakMinutes = (att.breakMinutes || 0) + diff;
+          att.breakStart = null;
+        }
+        att.checkOut = hhmm;
+        const timing = evaluateShiftTiming(att.checkIn, att.checkOut);
+        const netMins = getNetWorkedMinutes(att.checkIn, att.checkOut, att.breakMinutes);
+        if (netMins > 0 && netMins < 360) att.status = 'Half Day';
+        att.note = timing.timingNote || 'Completed Shift';
+        showToast(`Clocked out at ${hhmm}`);
+      }
+      syncLegacyAttendanceToday(att);
+      saveState();
+      renderMainView();
+    }
+
+    function employeeToggleBreak(empId) {
+      const dateStr = state.attendanceSelectedDate || '2026-12-02';
+      let att = getAttendanceRecordForDate(empId, dateStr);
+      if (!att || att.checkIn === '-') {
+        showToast('Please clock in before starting a break', 'warning');
+        return;
+      }
+      if (!att.breakStart) {
+        att.breakStart = Date.now();
+        showToast('Break timer started');
+      } else {
+        const mins = Math.max(1, Math.round((Date.now() - att.breakStart) / 60000));
+        att.breakMinutes = (att.breakMinutes || 0) + mins;
+        att.breakStart = null;
+        showToast(`Break ended (+${mins} mins logged)`);
+      }
+      syncLegacyAttendanceToday(att);
+      saveState();
+      renderMainView();
+    }
+
+    function renderEmployeePortalAttendance() {
+      const emp = getEmployee(state.auth.currentUserId);
+      if (!emp) return '';
+      const year = state.attendanceCalendarYear || 2026;
+      const month = state.attendanceCalendarMonth ?? 11;
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 text-xs">
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-zinc-200/80 shadow-card p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-zinc-900">My Monthly Attendance (${new Date(year, month, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' })})</h3>
+              <div class="flex gap-1.5">
+                <button onclick="shiftAttCalMonth(-1)" class="p-1.5 rounded-lg border border-zinc-200 cursor-pointer"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                <button onclick="shiftAttCalMonth(1)" class="p-1.5 rounded-lg border border-zinc-200 cursor-pointer"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+            ${buildAttendanceMonthGrid(emp.id, year, month)}
+          </div>
+
+          <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card p-5 space-y-3">
+            <h3 class="text-sm font-bold text-zinc-900">Request Attendance Correction</h3>
+            <form onsubmit="submitAttendanceCorrection(event, '${emp.id}')" class="space-y-2.5">
+              <input id="corr-date" type="date" min="2026-12-02" required value="${state.attendanceSelectedDate || '2026-12-02'}" class="w-full px-3 py-2 rounded-xl border border-zinc-200 font-mono" />
+              <div class="grid grid-cols-2 gap-2">
+                <input id="corr-in" type="time" required value="09:30" class="w-full px-3 py-2 rounded-xl border border-zinc-200 font-mono" />
+                <input id="corr-out" type="time" required value="18:30" class="w-full px-3 py-2 rounded-xl border border-zinc-200 font-mono" />
+              </div>
+              <input id="corr-break" type="number" min="0" value="30" placeholder="Break minutes" class="w-full px-3 py-2 rounded-xl border border-zinc-200 font-mono" />
+              <textarea id="corr-reason" rows="2" required placeholder="Why was check-in/out missed?" class="w-full px-3 py-2 rounded-xl border border-zinc-200"></textarea>
+              <button type="submit" class="w-full py-2 rounded-xl bg-indigo-600 text-white font-semibold cursor-pointer">Send Correction Request</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitAttendanceCorrection(e, empId) {
+      e.preventDefault();
+      state.attendanceCorrections.unshift({
+        id: 'CORR-' + Date.now(),
+        empId,
+        date: document.getElementById('corr-date').value,
+        requestedCheckIn: document.getElementById('corr-in').value,
+        requestedCheckOut: document.getElementById('corr-out').value,
+        requestedBreakMinutes: Number(document.getElementById('corr-break').value) || 0,
+        reason: document.getElementById('corr-reason').value.trim(),
+        status: 'Pending'
+      });
+      saveState();
+      e.target.reset();
+      showToast('Attendance correction request sent to Admin');
+    }
+
+    function renderEmployeePortalLeaves() {
+      const emp = getEmployee(state.auth.currentUserId);
+      if (!emp) return '';
+      const myLeaves = state.leaves.filter(l => l.empId === emp.id);
+      const myLeaveCorrs = (state.leaveCorrections || []).filter(c => c.empId === emp.id);
+      const plUnlocked = isEligibleForPrivilegeLeave(emp);
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 text-xs">
+          <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card p-5 space-y-3">
+            <h3 class="text-sm font-bold text-zinc-900">Apply for Leave</h3>
+            <form onsubmit="submitEmployeeSelfLeave(event, '${emp.id}')" class="space-y-3">
+              <div>
+                <label class="block font-medium text-zinc-700 mb-1">Leave Type</label>
+                <select id="emp-lv-type" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white">
+                  <option value="CL">Casual Leave (CL • Full Pay, max 3 days)</option>
+                  <option value="SL">Sick Leave (SL • Half Pay 50%)</option>
+                  <option value="PL" ${plUnlocked ? '' : 'disabled'}>Privilege Leave (PL • ${plUnlocked ? '10d advance notice' : 'Locked until 1 yr'})</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block font-medium text-zinc-700 mb-1">From</label>
+                  <input id="emp-lv-start" type="date" required value="${state.attendanceSelectedDate || '2026-12-02'}" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+                </div>
+                <div>
+                  <label class="block font-medium text-zinc-700 mb-1">To</label>
+                  <input id="emp-lv-end" type="date" required value="${state.attendanceSelectedDate || '2026-12-02'}" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+                </div>
+              </div>
+              <label class="flex items-center gap-2 text-zinc-700 cursor-pointer">
+                <input id="emp-lv-special" type="checkbox" class="rounded border-zinc-300" />
+                <span>Special Leave Request (if CL &gt; 3 consecutive days)</span>
+              </label>
+              <textarea id="emp-lv-reason" rows="2" required placeholder="Reason for leave..." class="w-full px-3 py-2 rounded-xl border border-zinc-200"></textarea>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">Submit Leave Application</button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-2 space-y-6">
+            <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card overflow-hidden">
+              <div class="px-5 py-4 border-b border-zinc-200/80 flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-bold text-zinc-900">My Leave History & Early-Return Corrections</h3>
+                  <p class="text-[11px] text-zinc-500">Returned early from an approved leave? Click <b>Correct / Returned Early</b> to adjust days & payroll.</p>
+                </div>
+              </div>
+              ${myLeaves.length === 0 ? `<div class="p-10 text-center text-zinc-400">You haven't applied for any leaves yet.</div>` : `
+                <div class="divide-y divide-zinc-100">
+                  ${myLeaves.map(lv => {
+                    const hasPendingCorr = myLeaveCorrs.some(c => c.leaveId === lv.id && c.status === 'Pending');
+                    return `
+                      <div class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <div class="font-semibold text-zinc-900">${lv.type} • ${lv.startDate} to ${lv.endDate} (${lv.days}d)</div>
+                          <div class="text-zinc-500 mt-0.5">${lv.reason}</div>
+                          ${lv.correctedNote ? `<div class="text-[11px] text-indigo-600 font-medium mt-0.5">${lv.correctedNote}</div>` : ''}
+                        </div>
+                        <div class="flex items-center gap-2">
+                          ${lv.status === 'Approved' && !hasPendingCorr ? `
+                            <button onclick="openLeaveCorrectionModal('${lv.id}', false)" class="px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 font-medium cursor-pointer">Correct / Returned Early</button>
+                          ` : hasPendingCorr ? `<span class="text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Correction Pending</span>` : ''}
+                          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${lv.status === 'Approved' ? 'bg-emerald-50 text-emerald-700' : lv.status === 'Rejected' ? 'bg-rose-50 text-rose-700' : lv.status === 'Cancelled' ? 'bg-zinc-100 text-zinc-600' : 'bg-amber-50 text-amber-700'}">${lv.status}</span>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEmployeePortalSecurity() {
+      const emp = getEmployee(state.auth.currentUserId);
+      if (!emp) return '';
+      return `
+        <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card p-6 max-w-md space-y-3 text-xs">
+          <h3 class="text-sm font-bold text-zinc-900">Change My Portal Password / PIN</h3>
+          <form onsubmit="changeEmployeeOwnPassword(event, '${emp.id}')" class="space-y-3">
+            <input id="emp-old-pin" type="password" required placeholder="Current PIN" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+            <input id="emp-new-pin" type="password" required placeholder="New PIN / Password" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-semibold cursor-pointer">Update My PIN</button>
+          </form>
+        </div>
+      `;
+    }
+
+    function renderEmployeePortalPayslips() {
+      const emp = getEmployee(state.auth.currentUserId);
+      if (!emp) return '';
+      const p = calculateEmployeePayroll(emp);
+      return `
+        <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-card overflow-hidden text-xs">
+          <div class="px-5 py-4 border-b border-zinc-200/80 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-zinc-900">My Monthly Payslip — ${formatPayrollMonthLabel(state.payrollMonth)}</h3>
+              <p class="text-[11px] text-zinc-500">View and download your official salary statement</p>
+            </div>
+            <button onclick="openPayslipModal('${emp.id}')" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold cursor-pointer">View & Print Payslip</button>
+          </div>
+          <div class="p-5 grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div class="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200/70">
+              <div class="text-zinc-500">Monthly Payable</div>
+              <div class="text-base font-bold font-mono mt-1">${formatINR(p.grossMonthly)}</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200/70">
+              <div class="text-zinc-500">Bonus</div>
+              <div class="text-base font-bold font-mono mt-1">${formatINR(p.bonus)}</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200/70">
+              <div class="text-zinc-500">Deduction</div>
+              <div class="text-base font-bold font-mono text-rose-600 mt-1">-${formatINR(p.lopDeduction)}</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-zinc-900 text-white">
+              <div class="text-zinc-400">Net Take-Home Pay</div>
+              <div class="text-base font-bold font-mono mt-1">${formatINR(p.netPay)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitEmployeeSelfLeave(e, empId) {
+      e.preventDefault();
+      const emp = getEmployee(empId);
+      if (!emp) return;
+      const type = document.getElementById('emp-lv-type').value;
+      const startDate = document.getElementById('emp-lv-start').value;
+      const endDate = document.getElementById('emp-lv-end').value;
+      const reason = document.getElementById('emp-lv-reason').value.trim();
+      const isSpecialRequest = document.getElementById('emp-lv-special')?.checked || false;
+
+      const { balances, cycle } = getEffectiveLeaveBalances(emp);
+      if ((type === 'CL' || type === 'SL') && (startDate < cycle.cycleStart || endDate > cycle.cycleEnd)) {
+        showToast(`Leave dates must be within your current year cycle (${cycle.cycleStart} to ${cycle.cycleEnd})`, 'error');
+        return;
+      }
+      if (type === 'PL') {
+        if (!isEligibleForPrivilegeLeave(emp)) {
+          showToast(`Privilege Leave unlocks after 1 year (${getPrivilegeEligibilityDate(emp)})`, 'error');
+          return;
+        }
+        if (getAdvanceNoticeDays(startDate) < 10) {
+          showToast('Privilege Leave must be applied at least 10 days in advance', 'error');
+          return;
+        }
+      }
+      const days = computeInclusiveDays(startDate, endDate);
+      if (days <= 0) {
+        showToast('Invalid date range', 'error');
+        return;
+      }
+      if (type === 'CL' && days > 3 && !isSpecialRequest) {
+        showToast('Casual Leave is limited to 3 consecutive days — check "Special Leave Request" for longer leave', 'error');
+        return;
+      }
+      const availableQuota = balances[type] !== undefined ? balances[type] : 0;
+      const excessDays = Math.max(0, days - availableQuota);
+      state.leaves.unshift({
+        id: 'LV-' + (101 + state.leaves.length),
+        empId,
+        type,
+        startDate,
+        endDate,
+        days,
+        excessDays,
+        reason,
+        isSpecialRequest: type === 'CL' && days > 3 ? isSpecialRequest : false,
+        payType: type === 'SL' ? 'Half Pay' : (excessDays > 0 ? 'Partial Unpaid (Excess)' : 'Full Pay'),
+        status: 'Pending'
+      });
+      saveState();
+      e.target.reset();
+      renderMainView();
+      showToast(excessDays > 0 ? `Leave sent (${excessDays} day(s) beyond quota marked as unpaid deduction)` : 'Leave application sent to Admin!');
+    }
+
+    function handleLeaveAction(leaveId, decision) {
+      const lv = state.leaves.find(l => l.id === leaveId);
+      if (!lv || lv.status !== 'Pending') return;
+      const emp = getEmployee(lv.empId);
+      lv.status = decision;
+      if (decision === 'Approved' && emp && emp.leaveBalances[lv.type] !== undefined) {
+        const currentBal = emp.leaveBalances[lv.type];
+        lv.excessDays = Math.max(0, lv.days - currentBal);
+        emp.leaveBalances[lv.type] = Math.max(0, currentBal - lv.days);
+      }
+      saveState();
+      renderMainView();
+      showToast(`Leave ${decision.toLowerCase()}`, decision === 'Approved' ? 'success' : 'warning');
+    }
+
+    function syncLegacyAttendanceToday(att) {
+      if (att.date !== '2026-12-02') return;
+      let leg = state.attendanceToday.find(a => a.empId === att.empId);
+      if (!leg) {
+        leg = { empId: att.empId, date: '2026-12-02' };
+        state.attendanceToday.push(leg);
+      }
+      leg.checkIn = att.checkIn;
+      leg.checkOut = att.checkOut;
+      leg.breakMinutes = att.breakMinutes || 0;
+      leg.status = att.status;
+      leg.note = att.note;
+    }
+
+    function handleCorrectionAction(corrId, decision) {
+      const c = (state.attendanceCorrections || []).find(x => x.id === corrId);
+      if (!c || c.status !== 'Pending') return;
+      c.status = decision;
+      if (decision === 'Approved') {
+        let att = getAttendanceRecordForDate(c.empId, c.date);
+        if (!att) {
+          att = { id: `ATT-${c.empId}-${c.date}`, empId: c.empId, date: c.date, checkIn: '-', checkOut: '-', breakMinutes: 0, status: 'Present', note: '' };
+          state.attendanceRecords.push(att);
+        }
+        att.checkIn = c.requestedCheckIn;
+        att.checkOut = c.requestedCheckOut;
+        att.breakMinutes = Number(c.requestedBreakMinutes) || 0;
+        const timing = evaluateShiftTiming(att.checkIn, att.checkOut);
+        const netMins = getNetWorkedMinutes(att.checkIn, att.checkOut, att.breakMinutes);
+        att.status = (netMins > 0 && netMins < 360) ? 'Half Day' : (timing.isLate ? 'Late' : 'Present');
+        att.note = `${timing.timingNote ? timing.timingNote + ' • ' : ''}Regularized`;
+        syncLegacyAttendanceToday(att);
+        showToast('Correction approved & attendance updated');
+      } else {
+        showToast('Correction request declined', 'warning');
+      }
+      saveState();
+      renderMainView();
+    }
+
+    function updateAttendanceStatus(empId, newStatus, dateStr = state.attendanceSelectedDate || '2026-12-02') {
+      let att = getAttendanceRecordForDate(empId, dateStr);
+      if (!att) {
+        att = { id: `ATT-${empId}-${dateStr}`, empId, date: dateStr, checkIn: '-', checkOut: '-', breakMinutes: 0, status: newStatus, note: '' };
+        state.attendanceRecords.push(att);
+      }
+      att.status = newStatus;
+      if (['Absent', 'On Leave', 'Weekly Off', 'Holiday'].includes(newStatus)) {
+        att.checkIn = '-';
+        att.checkOut = '-';
+        att.breakMinutes = 0;
+        att.note = newStatus === 'Absent' ? 'Unplanned Absence (No Auto Deduction)' : newStatus;
+      } else {
+        if (att.checkIn === '-') att.checkIn = '09:30';
+        const timing = evaluateShiftTiming(att.checkIn, att.checkOut);
+        att.note = timing.timingNote || (newStatus === 'Half Day' ? 'Half Day Shift' : 'On Time');
+      }
+      syncLegacyAttendanceToday(att);
+      saveState();
+      renderMainView();
+      showToast(`Attendance updated to ${newStatus}`);
+    }
+
+    function updateAttendanceField(empId, dateStr, field, value) {
+      let att = getAttendanceRecordForDate(empId, dateStr);
+      if (!att) {
+        att = { id: `ATT-${empId}-${dateStr}`, empId, date: dateStr, checkIn: '-', checkOut: '-', breakMinutes: 0, status: 'Present', note: '' };
+        state.attendanceRecords.push(att);
+      }
+      if (field === 'breakMinutes') {
+        att.breakMinutes = Math.max(0, Number(value) || 0);
+      } else {
+        att[field] = value || '-';
+      }
+      const timing = evaluateShiftTiming(att.checkIn, att.checkOut);
+      const netMins = getNetWorkedMinutes(att.checkIn, att.checkOut, att.breakMinutes);
+      if (att.checkIn !== '-' && att.checkOut !== '-' && netMins > 0 && netMins < 360) {
+        att.status = 'Half Day';
+      } else if (timing.isLate && att.status === 'Present') {
+        att.status = 'Late';
+      }
+      att.note = timing.timingNote || (att.status === 'Half Day' ? 'Half Day Shift' : 'On Time');
+      syncLegacyAttendanceToday(att);
+      saveState();
+      renderMainView();
+      showToast(`Updated ${field} for ${empId}`);
+    }
+
+    function markAllPresent() {
+      const dateStr = state.attendanceSelectedDate || '2026-12-02';
+      state.employees.forEach(emp => {
+        const computed = getDayComputedStatus(emp.id, dateStr);
+        if (computed.status === 'On Leave' || computed.status === 'Holiday' || computed.status === 'Weekly Off') return;
+        let att = getAttendanceRecordForDate(emp.id, dateStr);
+        if (!att) {
+          att = { id: `ATT-${emp.id}-${dateStr}`, empId: emp.id, date: dateStr, checkIn: '09:30', checkOut: '-', breakMinutes: 0, status: 'Present', note: 'On Time' };
+          state.attendanceRecords.push(att);
+        } else {
+          att.status = 'Present';
+          if (att.checkIn === '-') att.checkIn = '09:30';
+          const timing = evaluateShiftTiming(att.checkIn, att.checkOut);
+          att.note = timing.timingNote || 'On Time';
+        }
+        syncLegacyAttendanceToday(att);
+      });
+      saveState();
+      renderMainView();
+      showToast(`All active employees marked Present for ${dateStr}`);
+    }
+
+    function updateEmployeeBonus(empId, val) {
+      const emp = getEmployee(empId);
+      if (!emp) return;
+      emp.bonus = Math.max(0, Number(val) || 0);
+      saveState();
+      renderMainView();
+    }
+
+    function updateEmployeeCutDays(empId, val) {
+      const emp = getEmployee(empId);
+      if (!emp) return;
+      emp.manualCutDays = Math.max(0, Number(val) || 0);
+      saveState();
+      renderMainView();
+    }
+
+    function paySingleEmployee(empId) {
+      state.payrollStatus[empId] = 'Paid';
+      saveState();
+      renderMainView();
+      showToast(`Salary marked Paid for ${empId}`);
+    }
+
+    function disburseAllPayroll() {
+      state.employees.forEach(e => { state.payrollStatus[e.id] = 'Paid'; });
+      const st = document.getElementById('sidebar-payroll-status');
+      if (st) st.textContent = 'Disbursed';
+      saveState();
+      renderMainView();
+      showToast('All employee salaries marked Paid!');
+    }
+
+    function openPayslipModal(empId) {
+      const emp = getEmployee(empId);
+      if (!emp) return;
+      const p = calculateEmployeePayroll(emp);
+      openDialog(`
+        <div id="payslip-printable" class="p-7 space-y-5 text-xs overflow-y-auto">
+          <div class="flex items-start justify-between border-b border-zinc-200 pb-4">
+            <div>
+              <h2 class="text-lg font-bold text-zinc-900">${state.company.name}</h2>
+              <p class="text-[11px] text-zinc-500">${state.company.address}</p>
+            </div>
+            <div class="text-right">
+              <div class="font-bold text-zinc-900">PAYSLIP</div>
+              <div class="text-[11px] text-zinc-500 font-mono">${formatPayrollMonthLabel(state.payrollMonth)} (${p.monthDays} days)</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3 bg-zinc-50 p-3.5 rounded-xl border border-zinc-200/70">
+            <div><span class="text-zinc-400">Employee Name:</span> <b>${emp.name}</b></div>
+            <div><span class="text-zinc-400">Employee ID:</span> <b class="font-mono">${emp.id}</b></div>
+            <div><span class="text-zinc-400">Designation:</span> <b>${emp.role}</b></div>
+            <div><span class="text-zinc-400">Payment Status:</span> <b>${p.status}</b></div>
+          </div>
+          <div class="border border-zinc-200 rounded-xl overflow-hidden">
+            <div class="divide-y divide-zinc-100">
+              <div class="px-4 py-2.5 flex justify-between"><span>Monthly Payable Salary</span><span class="font-mono font-medium">${formatINR(p.grossMonthly)}</span></div>
+              <div class="px-4 py-2.5 flex justify-between"><span>Performance / Festival Bonus</span><span class="font-mono font-medium">${formatINR(p.bonus)}</span></div>
+              <div class="px-4 py-2.5 flex justify-between text-rose-600"><span>Deduction</span><span class="font-mono">-${formatINR(p.lopDeduction)}</span></div>
+              <div class="px-4 py-3 bg-zinc-900 text-white flex justify-between font-bold text-sm"><span>Net Take-Home Pay</span><span class="font-mono">${formatINR(p.netPay)}</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="px-6 py-3.5 bg-zinc-50 border-t border-zinc-200 flex justify-end gap-2">
+          <button onclick="closeDialog()" class="px-4 py-1.5 rounded-xl border border-zinc-200 bg-white text-xs font-medium cursor-pointer">Close</button>
+          <button onclick="window.print()" class="px-4 py-1.5 rounded-xl bg-zinc-900 text-white text-xs font-semibold cursor-pointer">Print / Save PDF</button>
+        </div>
+      `);
+    }
+
+    function addCustomHoliday(e) {
+      e.preventDefault();
+      const date = document.getElementById('custom-holiday-date').value;
+      const name = document.getElementById('custom-holiday-name').value.trim();
+      state.holidays.push({ id: 'HOL-' + Date.now(), date, name, type: 'Studio Holiday', mandatory: false });
+      saveState();
+      renderMainView();
+      showToast(`Added "${name}" on ${date}`);
+    }
+
+    function removeCustomHoliday(holId) {
+      state.holidays = state.holidays.filter(h => h.id !== holId);
+      saveState();
+      renderMainView();
+      showToast('Custom holiday removed', 'warning');
+    }
+
+    function saveCompanySettings(e) {
+      e.preventDefault();
+      state.company.name = document.getElementById('set-company-name').value.trim();
+      state.company.address = document.getElementById('set-company-address').value.trim();
+      state.company.workStart = document.getElementById('set-work-start').value;
+      state.company.workEnd = document.getElementById('set-work-end').value;
+      state.company.graceMinutes = Number(document.getElementById('set-grace').value) || 15;
+      state.company.leavePolicy.CL = Number(document.getElementById('set-cl').value) || 10;
+      state.company.leavePolicy.SL = Number(document.getElementById('set-sl').value) || 14;
+      saveState();
+      syncUserChrome();
+      showToast('Piksel Studio settings updated');
+    }
+
+    function changeAdminPassword(e) {
+      e.preventDefault();
+      const oldP = document.getElementById('old-admin-pass').value.trim();
+      const newP = document.getElementById('new-admin-pass').value.trim();
+      const masterPwd = state.auth.masterPassword || 'master@piksel2026';
+      if (oldP !== state.auth.adminPasscode && oldP !== masterPwd) {
+        showToast('Current Admin Passcode or Master Password is incorrect', 'error');
+        return;
+      }
+      state.auth.adminPasscode = newP;
+      saveState();
+      e.target.reset();
+      showToast('Admin Passcode updated!');
+    }
+
+    function changeMasterPassword(e) {
+      e.preventDefault();
+      const oldM = document.getElementById('old-master-pass').value.trim();
+      const newM = document.getElementById('new-master-pass').value.trim();
+      const currentMaster = state.auth.masterPassword || 'master@piksel2026';
+      if (oldM !== currentMaster) {
+        showToast('Current Master Password is incorrect', 'error');
+        return;
+      }
+      if (newM.length < 6) {
+        showToast('Master Password should be at least 6 characters', 'warning');
+        return;
+      }
+      state.auth.masterPassword = newM;
+      saveState();
+      e.target.reset();
+      showToast('Employer Master Recovery Password updated!');
+    }
+
+    function resetEmployeePinByAdmin(e) {
+      e.preventDefault();
+      const empId = document.getElementById('reset-pin-emp-select').value;
+      const newPin = document.getElementById('reset-pin-new-val').value.trim();
+      const emp = getEmployee(empId);
+      if (!emp) {
+        showToast('Select a valid employee first', 'error');
+        return;
+      }
+      emp.pin = newPin;
+      saveState();
+      e.target.reset();
+      showToast(`Updated login PIN for ${emp.name}`);
+    }
+
+    function changeEmployeeOwnPassword(e, empId) {
+      e.preventDefault();
+      const emp = getEmployee(empId);
+      if (!emp) return;
+      const oldPin = document.getElementById('emp-old-pin').value.trim();
+      const newPin = document.getElementById('emp-new-pin').value.trim();
+      if (oldPin !== String(emp.pin || '1234')) {
+        showToast('Current PIN is incorrect', 'error');
+        return;
+      }
+      emp.pin = newPin;
+      saveState();
+      e.target.reset();
+      showToast('Your Employee Portal PIN has been updated!');
+    }
+
+    function downloadCSV(filename, rows) {
+      const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${filename}`);
+    }
+
+    function exportPayrollCSV() {
+      const rows = [['Employee ID', 'Name', 'Role', 'Month', 'Monthly Payable', 'Bonus', 'Days Cut', 'Deduction', 'Net Pay', 'Status']];
+      state.employees.forEach(emp => {
+        const p = calculateEmployeePayroll(emp);
+        rows.push([emp.id, emp.name, emp.role, state.payrollMonth, p.grossMonthly, p.bonus, p.cutDays, p.lopDeduction, p.netPay, p.status]);
+      });
+      downloadCSV(`Piksel_Studio_Payroll_${state.payrollMonth}.csv`, rows);
+    }
+
+    function exportAttendanceCSV() {
+      const rows = [['Date', 'Employee ID', 'Name', 'Check In', 'Check Out', 'Break (Mins)', 'Net Hours', 'Status', 'Remarks']];
+      (state.attendanceRecords || []).forEach(r => {
+        const emp = getEmployee(r.empId);
+        rows.push([r.date, r.empId, emp ? emp.name : '', r.checkIn, r.checkOut, r.breakMinutes || 0, calculateWorkingHours(r.checkIn, r.checkOut, r.breakMinutes), r.status, r.note || '']);
+      });
+      downloadCSV('Piksel_Studio_Attendance.csv', rows);
+    }
+
+    function exportEmployeesCSV() {
+      const rows = [['Employee ID', 'Name', 'Role', 'Department', 'Email', 'Phone', 'Joining Date', 'Status', 'IDs & Documents', 'Monthly Payable', 'CL', 'SL', 'PL']];
+      state.employees.forEach(e => {
+        const idSummary = (e.idDocuments || []).map(d => `${d.type}: ${d.detail}`).join(' | ');
+        rows.push([e.id, e.name, e.role, e.department, e.email || '', e.phone || '', e.joinDate, e.status, idSummary, e.monthlySalary, e.leaveBalances.CL, e.leaveBalances.SL, e.leaveBalances.PL]);
+      });
+      downloadCSV('Piksel_Studio_Directory.csv', rows);
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const colors = type === 'error' ? 'bg-rose-600 text-white' : type === 'warning' ? 'bg-amber-600 text-white' : 'bg-zinc-900 text-white';
+      el.className = `${colors} px-4 py-2.5 rounded-xl shadow-popover text-xs font-medium pointer-events-auto transition-all`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 3000);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        const inp = document.getElementById('global-search-input');
+        if (inp) inp.focus();
+      }
+      if (e.key === 'Escape') {
+        closeModal();
+        closeDialog();
+        toggleQuickMenu(false);
+      }
+    });
+
+    window.onload = function() {
+      state.auth.isAuthenticated = false;
+      populateEmployeeLoginDropdown();
+      document.getElementById('auth-gate').classList.remove('hidden');
+      lucide.createIcons();
+    };
+  </script>
+</body>
+</html>
